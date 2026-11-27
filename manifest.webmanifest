@@ -1,0 +1,15 @@
+{
+  "name": "Fluent Coach",
+  "short_name": "Fluent Coach",
+  "description": "Coach de langue quotidien : mots pro, révision espacée, shadowing, jeux et défis oraux.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#080A1C",
+  "theme_color": "#7A5CFF",
+  "lang": "fr",
+  "icons": [
+    { "src": "apple-touch-icon.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
