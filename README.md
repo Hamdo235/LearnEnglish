@@ -1,6 +1,6 @@
 # Fluent Coach
 
-Un coach de langue quotidien pensé pour l'iPhone : 20 minutes par jour pour devenir fluide en anglais au travail (et dans 7 autres langues). **100 % gratuit** : l'IA tourne sur ton PC avec [Ollama](https://ollama.com), aucune clé API, aucun abonnement.
+Un coach de langue quotidien pensé pour l'iPhone : 20 minutes par jour pour devenir fluide en anglais au travail (et dans 7 autres langues). **100 % gratuit et autonome** : l'appli tourne sur le téléphone, sans PC, sans abonnement.
 
 ## La séance du jour
 
@@ -8,30 +8,24 @@ Un coach de langue quotidien pensé pour l'iPhone : 20 minutes par jour pour dev
 |---|---|---|
 | Mots du jour | 3 min | 5 expressions pro avec audio, prononciation et exemple |
 | Révision | 5 min | Cartes à répétition espacée (l'appli choisit quand les revoir) |
-| Shadowing | 3 min | Écoute, répète, imite ; mode dictée pour l'oreille |
-| Conversation | 7 min | Jeu de rôle au travail, chaque phrase corrigée par l'IA |
-| Défi 60 s | 2 min | Parler une minute sans s'arrêter, puis bilan |
+| Shadowing | 3 min | Écoute, répète au micro : l'appli note ta prononciation |
+| Conversation | 7 min | Jeu de rôle au travail à la voix, chaque phrase corrigée |
+| Défi 60 s | 2 min | Parle une minute, l'appli transcrit et te donne un bilan |
 
 En plus : 4 mini-jeux (quiz éclair, phrase à trous, paires, écoute), XP et niveaux, 12 badges, calendrier d'activité, carnet de mots et d'erreurs, outil « Comment dire ? », correcteur d'email pro, thème clair/sombre.
 
-## Lancer l'appli avec l'IA gratuite (PC Windows)
+## L'IA (gratuite)
 
-1. Installer [Node.js](https://nodejs.org) (LTS) et [Ollama](https://ollama.com/download).
-2. Double-cliquer sur **`start.bat`**. La première fois, il télécharge le modèle `qwen2.5:3b` (~1,9 Go).
-3. Sur le PC : ouvrir `http://localhost:8080`.
-4. Sur l'iPhone (même Wi-Fi) : ouvrir l'adresse `http://192.168.x.x:8080` affichée par `start.bat`, puis Partager → **Sur l'écran d'accueil**.
-   Si Windows demande l'accès réseau pour Node.js, autorise les **réseaux privés**.
+- **Groq** (en ligne) : conversation, corrections et transcription de la voix (Whisper). Crée une clé gratuite sur [console.groq.com/keys](https://console.groq.com/keys), sans carte bancaire, puis colle-la dans l'appli. La clé reste uniquement sur ton téléphone, elle n'est jamais envoyée sur GitHub.
+- **IA de l'iPhone** (hors ligne) : un petit modèle (Qwen 2.5 1.5B ou Llama 3.2 1B, ~1 Go) téléchargé une fois et exécuté dans Safari grâce à WebGPU. Il prend le relais quand tu n'as pas de réseau.
 
-Le modèle `qwen2.5:3b` tient dans 16 Go de RAM et répond en quelques secondes sur un processeur portable. Ferme les applis gourmandes (navigateur avec beaucoup d'onglets, Teams…) pour qu'il reste fluide. Tu peux en essayer un autre dans Profil → Réglages (par ex. `gemma3:4b`, après `ollama pull gemma3:4b`).
+Sans IA, l'appli marche quand même : révisions, jeux, shadowing, pack de 40 expressions pro, voix de l'iPhone.
 
-## Sans le PC
+## Installer sur l'iPhone
 
-Sur GitHub Pages (Settings → Pages → `main` / root), l'appli marche aussi sans IA : révisions, jeux, shadowing, pack de 40 expressions pro, voix de l'iPhone. La progression est gardée dans le navigateur.
+1. Activer GitHub Pages : *Settings → Pages → Source : Deploy from a branch → `main` / root*.
+2. Ouvrir `https://hamdo235.github.io/LearnEnglish/` dans Safari.
+3. Partager → **Sur l'écran d'accueil**.
+4. Ouvrir l'appli, coller la clé Groq dans la carte « Active ton coach IA ».
 
-## Fichiers
-
-- `index.html` : toute l'appli (une seule page, sans dépendances)
-- `server.js` : petit serveur local qui sert l'appli et relaie l'IA d'Ollama vers l'iPhone
-- `start.bat` : lance Ollama, télécharge le modèle si besoin et démarre le serveur
-
-Astuce : ajoute le clavier anglais sur l'iPhone, puis utilise la touche micro du clavier pour dicter tes réponses.
+La progression est gardée dans l'appli sur le téléphone.

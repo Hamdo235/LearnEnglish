@@ -125,6 +125,11 @@ main .wrap{padding-block:8px calc(120px + env(safe-area-inset-bottom,0px));displ
 .icon-btn:active{transform:scale(.9)}
 .icon-btn svg{width:18px;height:18px;stroke:var(--ink);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .icon-btn.on{background:linear-gradient(135deg,var(--c1),var(--c2))} .icon-btn.on svg{stroke:#fff}
+.icon-btn.rec{animation:recpulse 1.2s ease-in-out infinite}
+@keyframes recpulse{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--c1) 60%,transparent)}50%{box-shadow:0 0 0 10px transparent}}
+.bigmic{width:72px;height:72px;border-radius:50%;border:0;display:grid;place-items:center;background:linear-gradient(135deg,var(--c1),var(--c2));box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 14px 30px -12px var(--c1)}
+.bigmic svg{width:30px;height:30px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.bigmic.rec{animation:recpulse 1.2s ease-in-out infinite;background:linear-gradient(135deg,#FF3B5C,var(--c1))}
 .mark{background:linear-gradient(transparent 55%,color-mix(in srgb,var(--mark) 85%,transparent) 55%,color-mix(in srgb,var(--mark) 85%,transparent) 92%,transparent 92%);padding:0 3px}
 .pron{font:500 .84rem/1.3 var(--f-mono);color:var(--muted)}
 textarea,input[type=text],select{width:100%;border:1px solid var(--glass-border);background:var(--glass-hi);border-radius:16px;padding:12px 14px;min-width:0;box-shadow:inset 0 2px 6px -4px var(--shadow)}
@@ -496,7 +501,7 @@ function buzz(){ try{ navigator.vibrate && navigator.vibrate(12); }catch{} }
 /* ================= storage ================= */
 function lsGet(k){ try{ return JSON.parse(localStorage.getItem(k)); }catch{ return null; } }
 function lsSet(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch{} }
-let settings = Object.assign({lang:"en",level:"B1",goal:"work",minutes:20,rate:1,theme:"auto",motion:true,sound:true,aiUrl:"",aiModel:"qwen2.5:3b",updatedAt:0}, lsGet("fc:settings")||{});
+let settings = Object.assign({lang:"en",level:"B1",goal:"work",minutes:20,rate:1,theme:"auto",motion:true,sound:true,aiProvider:"auto",groqModel:"llama-3.3-70b-versatile",deviceModel:"Qwen2.5-1.5B-Instruct-q4f16_1-MLC",deviceReady:false,updatedAt:0}, lsGet("fc:settings")||{});
 const progress = {};
 function blank(){ return {cards:[],streak:0,lastDay:null,days:{},mistakes:[],today:null,chat:null,xp:0,xpDays:{},badges:{},games:{},stats:{},updatedAt:0}; }
 function P(){ const l=settings.lang; if(!progress[l]) progress[l] = Object.assign(blank(), lsGet("fc:p:"+l)||{}); const p = progress[l]; p.xpDays=p.xpDays||{}; p.badges=p.badges||{}; p.games=p.games||{}; p.stats=p.stats||{}; p.xp=p.xp||0; return p; }
@@ -584,19 +589,78 @@ function confetti(){
 }
 
 /* ================= Claude & voice ================= */
-/* AI: free local model through Ollama (same-origin proxy from server.js, or localhost:11434).
-   Inside a Claude artifact, falls back to Claude when no local server is reachable. */
-let sampleFn = null, aiState = "loading", aiKind = null, ttsCap = null, dict = null, localModels = [], aiBaseFound = null;
-const DEFAULT_MODEL = "qwen2.5:3b";
-function aiCandidates(){
-  const custom = String(settings.aiUrl||"").trim().replace(/\/+$/,"");
-  if (custom) return [custom];
-  const out = [];
-  if (/^https?:$/.test(location.protocol)) out.push(location.origin);
-  out.push("http://localhost:11434");
-  return [...new Set(out)];
+/* AI: Groq free cloud API (key stored only on this device) + optional on-device model (WebLLM / WebGPU) for offline use. */
+let sampleFn = null, aiState = "off", aiKind = null, ttsCap = null, dict = null;
+const GROQ = "https://api.groq.com/openai/v1";
+const GROQ_MODELS = [["llama-3.3-70b-versatile","Llama 3.3 70B · meilleure qualité"],["openai/gpt-oss-120b","GPT-OSS 120B · très précis"],["llama-3.1-8b-instant","Llama 3.1 8B · ultra rapide"]];
+const DEVICE_MODELS = [["Qwen2.5-1.5B-Instruct-q4f16_1-MLC","Qwen 2.5 1.5B · ~1 Go · meilleur"],["Llama-3.2-1B-Instruct-q4f16_1-MLC","Llama 3.2 1B · ~0,9 Go · léger"]];
+const WEBLLM_URL = "https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.79/+esm";
+function groqKey(){ try{ return localStorage.getItem("fc:groqKey") || ""; }catch{ return ""; } }
+function setGroqKey(k){ try{ if (k) localStorage.setItem("fc:groqKey", k); else localStorage.removeItem("fc:groqKey"); }catch{} }
+function toMessages(input){ return typeof input === "string" ? [{role:"user", content:input}] : input.map(m=>({role:m.role, content:m.content})); }
+async function groqChat(input, json, signal){
+  let r;
+  try{
+    r = await fetch(GROQ + "/chat/completions", {method:"POST", signal, headers:{"Content-Type":"application/json", "Authorization":"Bearer "+groqKey()},
+      body: JSON.stringify({model: settings.groqModel || GROQ_MODELS[0][0], messages: toMessages(input), temperature: 0.6, max_completion_tokens: 1600, response_format: json ? {type:"json_object"} : undefined})});
+  }catch(e){ throw {code: e && e.name === "AbortError" ? "cancelled" : "offline"}; }
+  if (r.status === 401 || r.status === 403) throw {code:"bad_key"};
+  if (r.status === 429) throw {code:"rate_limited"};
+  if (!r.ok) throw {code: r.status === 400 && json ? "invalid_json" : "upstream_error"};
+  const j = await r.json();
+  return (j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || "";
 }
-async function fetchT(url, opts={}, ms=3000){ const ctl = new AbortController(); const t = setTimeout(()=>ctl.abort(), ms); try{ return await fetch(url, Object.assign({}, opts, {signal:ctl.signal})); } finally { clearTimeout(t); } }
+async function groqTest(key){
+  try{ const r = await fetch(GROQ + "/models", {headers:{"Authorization":"Bearer "+key}}); return r.ok ? "ok" : (r.status === 401 || r.status === 403) ? "bad" : "err"; }catch{ return "offline"; }
+}
+async function transcribe(blob){
+  const fd = new FormData(), type = blob.type || "";
+  const ext = type.includes("mp4") || type.includes("m4a") || type.includes("aac") ? "m4a" : type.includes("ogg") ? "ogg" : type.includes("wav") ? "wav" : "webm";
+  fd.append("file", blob, "speech." + ext);
+  fd.append("model", "whisper-large-v3-turbo");
+  fd.append("language", LANGS[settings.lang].code.slice(0,2));
+  fd.append("response_format", "json");
+  let r;
+  try{ r = await fetch(GROQ + "/audio/transcriptions", {method:"POST", headers:{"Authorization":"Bearer "+groqKey()}, body: fd}); }catch{ throw {code:"offline"}; }
+  if (r.status === 401 || r.status === 403) throw {code:"bad_key"};
+  if (r.status === 429) throw {code:"rate_limited"};
+  if (!r.ok) throw {code:"upstream_error"};
+  const j = await r.json(); return String(j.text || "").trim();
+}
+/* on-device model */
+let webllm = null, engine = null, engineLoading = null;
+function deviceSupported(){ return !!navigator.gpu; }
+async function loadDevice(onProgress){
+  if (engine) return engine;
+  if (!deviceSupported()) throw {code:"no_webgpu"};
+  if (!engineLoading) engineLoading = (async ()=>{
+    webllm = webllm || await import(WEBLLM_URL);
+    const e = await webllm.CreateMLCEngine(settings.deviceModel || DEVICE_MODELS[0][0], {initProgressCallback: p => { if (onProgress) onProgress(p); deviceProgress = p; }});
+    engine = e; settings.deviceReady = true; save("settings"); return e;
+  })().catch(err=>{ engineLoading = null; throw (err && err.code) ? err : {code:"device_failed", message:String(err && err.message || err)}; });
+  return engineLoading;
+}
+let deviceProgress = null;
+async function deviceChat(input, json){
+  const e = await loadDevice();
+  const r = await e.chat.completions.create({messages: toMessages(input), temperature: 0.5, max_tokens: 900, response_format: json ? {type:"json_object"} : undefined});
+  return (r.choices && r.choices[0] && r.choices[0].message && r.choices[0].message.content) || "";
+}
+async function aiChat(input, json, signal){
+  const useGroq = groqKey() && settings.aiProvider !== "device";
+  if (useGroq){
+    try{ aiKind = "groq"; return await groqChat(input, json, signal); }
+    catch(e){ if (e.code === "offline" && settings.deviceReady){ toast("Pas de réseau : l'IA de l'iPhone prend le relais"); aiKind = "device"; return await deviceChat(input, json); } throw e; }
+  }
+  if (settings.deviceReady || settings.aiProvider === "device"){ aiKind = "device"; return await deviceChat(input, json); }
+  throw {code:"no_ai"};
+}
+const aiApi = async (input, opts={}) => ({text: await aiChat(input, false, opts.signal)});
+aiApi.json = async (input, opts={}) => { const t = await aiChat(input, true, opts.signal); try{ return parseLoose(t); }catch{ throw {code:"invalid_json"}; } };
+function refreshAI(){
+  if (groqKey() || settings.deviceReady){ sampleFn = aiApi; aiState = "ok"; aiKind = groqKey() && settings.aiProvider !== "device" ? "groq" : "device"; }
+  else { sampleFn = null; aiState = "off"; aiKind = null; }
+}
 function parseLoose(t){
   t = String(t||"").trim();
   try{ return JSON.parse(t); }catch{}
@@ -605,56 +669,55 @@ function parseLoose(t){
   if (a !== Infinity && b > a) return JSON.parse(t.slice(a, b+1));
   throw new Error("no json");
 }
-async function ollamaChat(input, json, signal){
-  const messages = typeof input === "string" ? [{role:"user", content:input}] : input.map(m=>({role:m.role, content:m.content}));
-  let r;
-  try{
-    r = await fetch(aiBaseFound + "/api/chat", {method:"POST", headers:{"Content-Type":"application/json"}, signal,
-      body: JSON.stringify({model: settings.aiModel || DEFAULT_MODEL, messages, stream:false, format: json ? "json" : undefined, keep_alive:"30m", options:{temperature:0.5, num_ctx:4096}})});
-  }catch(e){ throw {code: e && e.name === "AbortError" ? "cancelled" : "offline"}; }
-  if (!r.ok) throw {code: r.status === 404 ? "no_model" : "upstream_error"};
-  const j = await r.json();
-  return (j.message && j.message.content) || "";
-}
-const localSample = async (input, opts={}) => ({text: await ollamaChat(input, false, opts.signal)});
-localSample.json = async (input, opts={}) => { const t = await ollamaChat(input, true, opts.signal); try{ return parseLoose(t); }catch{ throw {code:"invalid_json"}; } };
-async function detectAI(){
-  aiState = "loading"; aiKind = null; sampleFn = null;
-  for (const base of aiCandidates()){
-    try{
-      const r = await fetchT(base + "/api/tags", {}, 2500);
-      if (!r.ok) continue;
-      const j = await r.json(); if (!j || !Array.isArray(j.models)) continue;
-      aiBaseFound = base; localModels = j.models.map(m=>m.name);
-      if (!localModels.length){ aiState = "nomodel"; return; }
-      if (!localModels.includes(settings.aiModel)) settings.aiModel = localModels.find(m=>m.startsWith((settings.aiModel||DEFAULT_MODEL).split(":")[0])) || localModels[0];
-      sampleFn = localSample; aiKind = "local"; aiState = "ok"; return;
-    }catch{}
-  }
-  if (inClaude){
-    try{ const s = await claude.use("sample"); if (s){ sampleFn = s; aiKind = "claude"; aiState = "ok"; return; } }catch{}
-  }
-  aiState = "off";
-}
 if (inClaude){
   claude.use("tts").then(t=>{ ttsCap = t; }).catch(()=>{});
-  claude.use("dictation").then(d=>{ dict = d; if(d && current!=="home") render(); }).catch(()=>{});
 }
-function aiReady(){ return aiState === "ok" || aiState === "loading"; }
+function aiReady(){ return aiState === "ok"; }
 function aiMsg(e){
   const c = e && e.code;
-  if (c === "offline"){ return "L'IA locale ne répond pas. Vérifie que ton PC est allumé et que Fluent Coach (start.bat) tourne."; }
-  if (c === "no_model") return "Modèle introuvable. Sur le PC, lance : ollama pull "+DEFAULT_MODEL;
-  if (c === "not_granted"){ aiState = "denied"; return "Accès refusé pour cette page."; }
-  if (c === "rate_limited") return "Trop de demandes d'un coup. Réessaie dans un moment.";
+  if (c === "offline") return settings.deviceReady ? "Pas de réseau." : "Pas de réseau. Télécharge l'IA de l'iPhone (Profil → Réglages) pour t'entraîner hors ligne.";
+  if (c === "bad_key") return "Clé Groq refusée. Vérifie-la dans Profil → Réglages.";
+  if (c === "rate_limited") return "Quota gratuit Groq atteint pour le moment. Réessaie dans une minute.";
+  if (c === "no_ai") return "Active d'abord ton coach IA gratuit (Profil → Réglages).";
+  if (c === "no_webgpu") return "Ce navigateur ne peut pas faire tourner l'IA dans l'appareil.";
+  if (c === "device_failed") return "L'IA de l'iPhone n'a pas pu démarrer. Ferme d'autres applis et réessaie, ou choisis le modèle léger.";
   if (c === "invalid_json") return "Le modèle a mal formaté sa réponse. Appuie à nouveau pour réessayer.";
+  if (c === "mic_denied") return "Micro refusé. Autorise-le dans Réglages iPhone → Safari → Micro.";
   if (c === "cancelled") return "";
   return "Connexion interrompue. Réessaie.";
 }
 function aiUnavailable(){
-  if (aiState === "nomodel") return h("div",{class:"note warn"}, h("b",null,"IA locale trouvée, mais sans modèle. "), "Sur le PC, ouvre un terminal et lance : ", h("code",null,"ollama pull "+DEFAULT_MODEL));
-  return h("div",{class:"note"}, h("b",null,"Coach IA hors ligne. "), "L'IA gratuite tourne sur ton PC. Lance ", h("b",null,"start.bat"), " sur le PC, puis ouvre sur l'iPhone l'adresse qu'il affiche (même Wi-Fi). En attendant, tu peux réviser, jouer et faire le shadowing. ",
-    h("button",{class:"btn ghost sm", style:"margin-top:8px", onclick:async (e)=>{ e.currentTarget.disabled = true; await detectAI(); render(); toast(aiState==="ok" ? "Coach IA connecté" : "Toujours introuvable"); }},"Réessayer la connexion"));
+  return h("div",{class:"note"}, h("b",null,"Coach IA pas encore activé. "), "Il est gratuit et marche directement sur ton iPhone : il suffit d'une clé Groq (2 minutes). ",
+    h("button",{class:"btn sm", style:"margin-top:8px", onclick:()=>{ meTab="settings"; go("me"); }},"Activer mon coach IA"));
+}
+/* voice: record with the mic, transcribe with Groq Whisper */
+let rec = null, recStream = null, recChunks = [], recBtn = null;
+function canRecord(){ return !!(groqKey() && navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder); }
+async function startRecording(btn, onText, onState){
+  if (rec){ rec.stop(); return; }
+  try{ recStream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true, noiseSuppression:true}}); }
+  catch{ toast(aiMsg({code:"mic_denied"})); return; }
+  const mime = ["audio/mp4","audio/webm;codecs=opus","audio/webm"].find(m=>{ try{ return MediaRecorder.isTypeSupported(m); }catch{ return false; } });
+  try{ rec = new MediaRecorder(recStream, mime ? {mimeType:mime} : undefined); }catch{ rec = new MediaRecorder(recStream); }
+  recChunks = []; recBtn = btn;
+  rec.ondataavailable = e => { if (e.data && e.data.size) recChunks.push(e.data); };
+  rec.onstop = async () => {
+    const type = rec.mimeType || mime || "audio/mp4";
+    recStream.getTracks().forEach(t=>t.stop()); rec = null; btn.classList.remove("on","rec");
+    if (onState) onState("busy");
+    try{ const text = await transcribe(new Blob(recChunks, {type})); if (text) onText(text); else toast("Je n'ai rien entendu. Réessaie plus près du micro."); }
+    catch(e){ toast(aiMsg(e)); }
+    if (onState) onState("idle");
+  };
+  rec.start(); btn.classList.add("on","rec"); buzz(); if (onState) onState("rec");
+}
+function micFor(textarea, opts={}){
+  if (!canRecord()) return null;
+  const b = iconBtn("mic","Parler (appuie pour arrêter)", ()=>startRecording(b, text=>{
+    textarea.value = (textarea.value ? textarea.value.trimEnd()+" " : "") + text;
+    if (opts.onText) opts.onText(text);
+  }, opts.onState));
+  return b;
 }
 function learner(){ const L=LANGS[settings.lang]; return `a French-speaking learner of ${L.name} at CEFR level ${settings.level} who ${GOALS[settings.goal].en}`; }
 
@@ -675,23 +738,7 @@ async function speak(text, slow){
   }catch{ toast("L'audio n'est pas disponible ici."); }
 }
 function speakBtn(text, slow){ return iconBtn(slow?"slow":"speak", slow?"Écouter lentement":"Écouter", ()=>speak(text, slow)); }
-let micTarget = null, micBtn = null, micOn = false, micWired = false;
-function wireDict(){
-  if (!dict || micWired) return; micWired = true;
-  dict.onFinal(({text})=>{ if(micTarget && document.body.contains(micTarget)) micTarget.value = (micTarget.value ? micTarget.value.trimEnd()+" " : "") + text; });
-  dict.onState(({state})=>{ micOn = state === "listening" || state === "starting"; if (micBtn) micBtn.classList.toggle("on", micOn); });
-}
-function micFor(textarea){
-  if (!dict) return null;
-  wireDict();
-  const b = iconBtn("mic","Dicter", ()=>{
-    if (micOn){ dict.stop().catch(()=>{}); return; }
-    micTarget = textarea; micBtn = b;
-    dict.start({language: LANGS[settings.lang].code}).catch(e=>{ if(e && e.code==="not_granted"){ dict = null; b.remove(); } else if (!(e && e.code==="dismissed")) toast("Micro indisponible pour cette langue."); });
-  });
-  return b;
-}
-const DICT_HINT = () => dict ? null : h("p",{class:"muted small"}, "Astuce iPhone : touche micro du clavier pour dicter. Ajoute le clavier "+LANGS[settings.lang].fr.toLowerCase()+" pour qu'il comprenne la bonne langue.");
+const DICT_HINT = () => canRecord() ? h("p",{class:"muted small"}, "Appuie sur le micro, parle, puis appuie à nouveau : ta voix est transcrite automatiquement.") : h("p",{class:"muted small"}, "Astuce : active le coach IA pour parler au micro, ou utilise la touche micro du clavier iPhone.");
 async function copyText(t){ try{ await navigator.clipboard.writeText(t); toast("Copié"); }catch{ toast("Sélectionne le texte pour le copier."); } }
 
 /* ================= XP, levels, badges ================= */
@@ -823,6 +870,10 @@ function viewHome(v){
   const date = new Date().toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"});
   v.append(h("section",{class:"hello"}, h("span",{class:"eyebrow"}, date+" · "+L.fr), h("h1",null, hi+", ", h("span",{class:"grad"},"on progresse ?")),
     h("p",{class:"muted"},"Thème du jour : ", h("b",{style:"color:var(--ink)"}, t.theme[0]))));
+  if (!aiReady()) v.append(h("div",{class:"card glass", style:"border-color:color-mix(in srgb,var(--c2) 45%,var(--glass-border))"},
+    h("div",{class:"row", style:"flex-wrap:nowrap;align-items:flex-start"}, h("span",{class:"tile", style:"--tc:var(--c2)"}, icon("spark")),
+      h("div",{style:"min-width:0"}, h("h3",null,"Active ton coach IA gratuit"), h("p",{class:"small muted"},"Conversation corrigée, voix transcrite, mots du jour sur mesure. 2 minutes, sans carte bancaire."))),
+    keySetup(true)));
   v.append(h("div",{class:"card glass ringcard"},
     ringSvg([{f:doneMin/totMin, cols:["--c1","--c2"]},{f:xpToday/xpGoal(), cols:["--c3","--c2"]},{f:newToday/5, cols:["--c4","--c5"]}]),
     h("div",{class:"legend"},
@@ -882,7 +933,7 @@ function wordCard(w){
     w.tip_fr ? h("p",{class:"tip"}, w.tip_fr) : null);
 }
 async function generateWords(btn){
-  if (!sampleFn){ toast("Le coach IA se connecte… réessaie dans un instant."); return; }
+  if (!sampleFn){ toast(aiMsg({code:"no_ai"})); return; }
   const t = ensureToday(), p = P(), L = LANGS[settings.lang];
   const known = p.cards.slice(-120).map(c=>c.term).concat((t.words||[]).map(w=>w.term));
   btn.disabled = true; btn.replaceChildren(thinking("Je prépare tes mots…"));
@@ -905,7 +956,7 @@ function practiceBox(words){
   const out = h("div");
   const btn = h("button",{class:"btn alt", onclick:async ()=>{
     const txt = ta.value.trim(); if (!txt) { ta.focus(); return; }
-    if (!sampleFn){ toast("Le coach IA se connecte…"); return; }
+    if (!sampleFn){ toast(aiMsg({code:"no_ai"})); return; }
     btn.disabled = true; out.replaceChildren(thinking("Je vérifie…"));
     const L = LANGS[settings.lang];
     try{
@@ -999,6 +1050,10 @@ function viewShadow(v){
     v.append(h("div",{class:"card glass sline"},
       h("p",{class:"txt"+(hideText?" hidden":"")}, line),
       h("div",{class:"row"}, speakBtn(line), speakBtn(line,true),
+        canRecord() ? (()=>{ const mb = iconBtn("mic","M'enregistrer et vérifier ma prononciation", ()=>startRecording(mb, text=>{
+            const d = diffView(line, text); out.replaceChildren(h("div",{class:"note"}, h("b",null,"Prononciation : "+d.score+" % compris"), h("p",{class:"small muted"},"Entendu : « "+text+" »"), d.el.lastChild));
+            if (d.score >= 85){ sfx("good"); addXP(5); if (!t.shadow.includes(i)){ t.shadow.push(i); save(); if (t.shadow.length>=lines.length) markDone("shadow"); } } else sfx("bad");
+          }, st=>{ if (st==="busy") out.replaceChildren(thinking("J'écoute ta prononciation…")); })); return mb; })() : null,
         h("button",{class:"btn ghost sm", onclick:()=>{ box.hidden=!box.hidden; if(!box.hidden) inp.focus(); }},"Dictée"),
         h("button",{class:"btn sm "+(done?"green":"glassy"), style:"margin-left:auto", onclick:()=>{ if(!done){ t.shadow.push(i); addXP(3); save(); if(t.shadow.length>=lines.length) markDone("shadow"); else sfx("good"); render(); } }}, done ? "Répétée ✓" : "Répétée 3×")),
       box, out));
@@ -1046,7 +1101,7 @@ function viewChat(v){
   const ta = h("textarea",{id:"chatInput", placeholder:"Réponds en "+L.fr.toLowerCase()+"…", rows:"1"});
   const send = h("button",{class:"send", "aria-label":"Envoyer", onclick:()=>sendChat(ta)}, icon("send"));
   ta.addEventListener("keydown", e=>{ if(e.key==="Enter" && !e.shiftKey && matchMedia("(hover:hover)").matches){ e.preventDefault(); send.click(); } });
-  v.append(h("div",{class:"composer glass"}, ta, micFor(ta), send), DICT_HINT());
+  v.append(h("div",{class:"composer glass"}, ta, micFor(ta, {onText: ()=>send.click()}), send), DICT_HINT());
   setTimeout(()=>{ const last = box.lastElementChild; if(last) last.scrollIntoView({block:"nearest", behavior: motionOK() ? "smooth" : "auto"}); }, 60);
 }
 function msgEl(m){
@@ -1071,7 +1126,7 @@ async function startChat(id){
 }
 async function askChat(turns){
   const ch = P().chat;
-  if (!sampleFn){ ch.pending=false; toast("Le coach IA se connecte… réessaie."); render(); return; }
+  if (!sampleFn){ ch.pending=false; toast(aiMsg({code:"no_ai"})); render(); return; }
   try{ chatCtl && chatCtl.abort(); }catch{}
   chatCtl = new AbortController();
   try{
@@ -1107,7 +1162,7 @@ function viewSay(v){
   const out = h("div",{class:"steps"});
   const btn = h("button",{class:"btn", onclick:async ()=>{
     const txt = ta.value.trim(); if (!txt){ ta.focus(); return; }
-    if (!sampleFn){ toast("Le coach IA se connecte…"); return; }
+    if (!sampleFn){ toast(aiMsg({code:"no_ai"})); return; }
     btn.disabled = true; out.replaceChildren(h("div",{class:"card glass"}, thinking("Je cherche les meilleures tournures…")));
     try{
       const r = await sampleFn.json(`You are a ${L.name} expert helping ${learner()}.
@@ -1136,7 +1191,7 @@ function viewMail(v){
   const out = h("div",{class:"steps"});
   const btn = h("button",{class:"btn alt", onclick:async ()=>{
     const txt = ta.value.trim(); if (!txt){ ta.focus(); return; }
-    if (!sampleFn){ toast("Le coach IA se connecte…"); return; }
+    if (!sampleFn){ toast(aiMsg({code:"no_ai"})); return; }
     btn.disabled = true; out.replaceChildren(h("div",{class:"card glass"}, thinking("Je relis ton email…")));
     try{
       const r = await sampleFn.json(`You are an expert in professional ${L.name} business writing, coaching ${learner()}.
@@ -1167,13 +1222,25 @@ function viewChallenge(v){
   if (!chal) chal = {topic: TOPICS[dayIndex()%TOPICS.length], left:60, running:false, result:null};
   v.append(h("section",{class:"hello"}, h("span",{class:"eyebrow"},"Étape 5 · penser en "+L.fr.toLowerCase()), h("h1",null,"Défi 60 secondes"),
     h("p",{class:"muted"},"Parle à voix haute une minute sans t'arrêter. Imparfait, c'est parfait : le but est de ne pas traduire dans ta tête.")));
+  const voice = canRecord();
+  const ta = h("textarea",{id:"chalText", rows:"5", placeholder: voice ? "Ta transcription apparaîtra ici (tu peux la corriger)…" : "Ensuite, écris ou dicte ce que tu as dit (même approximatif)…"});
+  const recState = h("p",{class:"small muted", style:"min-height:1.4em"}, voice ? "Appuie sur le micro : le chrono démarre et je t'enregistre." : "");
+  const stopTimer = ()=>{ clearInterval(chalTimer); chal.running = false; };
+  const mic = h("button",{class:"bigmic", "aria-label":"Démarrer le défi"}, icon("mic"));
+  const begin = ()=>{
+    if (chal.running){ stopTimer(); if (rec) rec.stop(); return; }
+    buzz(); chal.left = 60; chal.running = true; clearInterval(chalTimer);
+    chalTimer = setInterval(()=>{ chal.left--; const el = $("#timer"); if (el) el.textContent = "0:"+String(Math.max(0,chal.left)).padStart(2,"0");
+      if (chal.left <= 0){ stopTimer(); sfx("level"); if (rec) rec.stop(); else toast("Temps écoulé ! Écris ce que tu as dit."); } }, 1000);
+    if (voice) startRecording(mic, text=>{ ta.value = text; recState.textContent = "Transcription prête. Analyse en cours…"; btn.click(); },
+      st=>{ recState.replaceChildren(st==="rec" ? "Je t'écoute… appuie pour arrêter" : st==="busy" ? thinking("Transcription…") : ""); if (st==="busy") stopTimer(); });
+  };
+  mic.addEventListener("click", begin);
   v.append(h("div",{class:"card glass", style:"text-align:center;align-items:center"},
     h("span",{class:"eyebrow"},"Ton sujet"), h("h2",null, chal.topic[0]),
     h("div",{class:"timer", id:"timer"}, "0:"+String(chal.left).padStart(2,"0")),
-    h("div",{class:"row", style:"justify-content:center"},
-      h("button",{class:"btn green", onclick:()=>{ if(chal.running) return; buzz(); chal.left=60; chal.running=true; clearInterval(chalTimer); chalTimer=setInterval(()=>{ chal.left--; const el=$("#timer"); if(el) el.textContent="0:"+String(Math.max(0,chal.left)).padStart(2,"0"); if(chal.left<=0){ clearInterval(chalTimer); chal.running=false; sfx("level"); toast("Temps écoulé ! Écris ce que tu as dit."); } },1000); }}, "Démarrer"),
-      h("button",{class:"btn glassy", onclick:()=>{ chal.topic = TOPICS[Math.floor(Math.random()*TOPICS.length)]; chal.result=null; render(); }}, "Autre sujet"))));
-  const ta = h("textarea",{id:"chalText", rows:"5", placeholder:"Ensuite, écris ou dicte ce que tu as dit (même approximatif)…"});
+    voice ? mic : h("button",{class:"btn green", onclick:begin}, "Démarrer"), recState,
+    h("button",{class:"btn glassy sm", onclick:()=>{ chal.topic = TOPICS[Math.floor(Math.random()*TOPICS.length)]; chal.result=null; render(); }}, "Autre sujet")));
   const out = h("div",{class:"steps"});
   const btn = h("button",{class:"btn", onclick:async ()=>{
     const txt = ta.value.trim(); if (!txt){ ta.focus(); return; }
@@ -1355,6 +1422,7 @@ function meMistakes(v, p){
   v.append(list);
 }
 function meSettings(v){
+  aiSettingsCard(v);
   const langs = h("div",{class:"langs"});
   Object.entries(LANGS).forEach(([k,L])=>langs.append(h("button",{"aria-pressed":String(settings.lang===k), onclick:async ()=>{
     if (settings.lang===k) return; settings.lang=k; save("settings"); rq=null; chal=null; game=null; sayRes=null; mailRes=null; await pullLang(k); checkBadges(); render(); toast(L.fr+" activé"); }}, h("b",null, L.fr), h("span",null, L.self))));
@@ -1378,29 +1446,64 @@ function meSettings(v){
   v.append(h("div",{class:"card glass"},
     h("div",{class:"f"}, "Apparence", segOf([["auto","Auto"],["light","Clair"],["dark","Sombre"]],"theme", applyTheme)),
     sw("sound","Sons"), sw("motion","Animations", applyTheme)));
-  const url = h("input",{type:"text", id:"aiUrl", placeholder:"Automatique", value:settings.aiUrl||"", autocapitalize:"off", autocomplete:"off", spellcheck:"false"});
-  const model = localModels.length
-    ? h("select",{id:"aiModel"}, ...localModels.map(m=>h("option",{value:m, selected:settings.aiModel===m}, m)))
-    : h("input",{type:"text", id:"aiModel", value:settings.aiModel||DEFAULT_MODEL, autocapitalize:"off", spellcheck:"false"});
-  model.addEventListener("change",()=>{ settings.aiModel = model.value.trim() || DEFAULT_MODEL; save("settings"); toast("Modèle : "+settings.aiModel); });
-  const status = h("p",{class:"small"}, "Coach IA : ", h("b",null, aiState==="ok" ? (aiKind==="local" ? "IA locale prête ("+settings.aiModel+")" : "prêt") : aiState==="loading" ? "connexion…" : aiState==="nomodel" ? "Ollama trouvé, aucun modèle" : "introuvable"));
-  const test = h("button",{class:"btn alt sm", onclick:async ()=>{ settings.aiUrl = url.value.trim(); save("settings"); test.disabled = true; test.replaceChildren(thinking("Test…")); await detectAI(); render(); toast(aiState==="ok" ? "Coach IA connecté" : aiState==="nomodel" ? "Aucun modèle installé" : "IA introuvable à cette adresse"); }}, "Tester la connexion");
-  v.append(h("div",{class:"card glass"}, h("h3",null,"Coach IA gratuit (sur ton PC)"),
-    h("p",{class:"small muted"},"L'IA tourne avec Ollama sur ton PC : gratuite et privée. Lance start.bat sur le PC, puis ouvre sur l'iPhone l'adresse qu'il affiche. Laisse l'adresse vide : elle est détectée toute seule."),
-    status,
-    h("label",{class:"f"}, "Adresse du serveur IA", url),
-    h("label",{class:"f"}, "Modèle", model),
-    test));
-  v.append(h("div",{class:"card glass"}, h("h3",null,"État"),
-    h("p",{class:"small"}, "Sauvegarde : ", h("b",null, syncState==="cloud" ? "dans ton compte Claude (privée)" : syncState==="error" ? "souci de synchro, gardée sur cet appareil" : "sur cet appareil")),
-    h("p",{class:"small"}, "Dictée : ", h("b",null, dict ? "micro intégré" : "micro du clavier"))));
+  v.append(h("div",{class:"card glass"}, h("h3",null,"Sauvegarde"),
+    h("p",{class:"small"}, "Ta progression est gardée ", h("b",null, syncState==="cloud" ? "dans ton compte (privée)" : "sur cet iPhone"), ". Elle reste là même après une mise à jour de l'appli.")));
+}
+function keySetup(compact){
+  const inp = h("input",{type:"password", id: compact ? "keyHome" : "keySettings", placeholder:"gsk_…", autocomplete:"off", autocapitalize:"off", spellcheck:"false"});
+  const btn = h("button",{class:"btn", onclick:async ()=>{
+    const k = inp.value.trim(); if (!k){ inp.focus(); return; }
+    btn.disabled = true; btn.replaceChildren(thinking("Vérification…"));
+    const r = await groqTest(k);
+    if (r === "ok"){ setGroqKey(k); refreshAI(); sfx("level"); confetti(); toast("Coach IA activé !"); render(); }
+    else { toast(r === "bad" ? "Cette clé est refusée par Groq. Recopie-la en entier." : r === "offline" ? "Pas de réseau. Réessaie." : "Groq ne répond pas. Réessaie."); btn.disabled = false; btn.textContent = "Activer"; }
+  }}, "Activer");
+  return h("div",{class:"steps"},
+    h("ol",{class:"small", style:"margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px;font-weight:600"},
+      h("li",null,"Ouvre ", h("a",{href:"https://console.groq.com/keys", target:"_blank", rel:"noopener"},"console.groq.com/keys"), " et connecte-toi (Google ou email, gratuit, sans carte)."),
+      h("li",null,"Appuie sur « Create API Key », donne un nom, puis copie la clé."),
+      h("li",null,"Colle-la ici. Elle reste uniquement sur ton iPhone.")),
+    h("div",{class:"row", style:"flex-wrap:nowrap"}, inp, btn));
+}
+function aiSettingsCard(v){
+  const key = groqKey();
+  const status = aiState === "ok" ? (aiKind === "device" ? "IA de l'iPhone (hors ligne)" : "Groq · "+(GROQ_MODELS.find(m=>m[0]===settings.groqModel)||[0,settings.groqModel])[1]) : "pas encore activé";
+  const card = h("div",{class:"card glass"}, h("div",{class:"row between"}, h("h3",null,"Coach IA gratuit"), h("span",{class:"pill "+(aiState==="ok"?"ok":"")}, aiState==="ok" ? "Actif" : "Inactif")),
+    h("p",{class:"small muted"}, "Statut : ", h("b",{style:"color:var(--ink)"}, status)));
+  if (!key) card.append(keySetup(false));
+  else {
+    const model = h("select",{id:"groqModel"}, ...GROQ_MODELS.map(([id,lab])=>h("option",{value:id, selected:settings.groqModel===id}, lab)));
+    model.addEventListener("change",()=>{ settings.groqModel = model.value; save("settings"); toast("Modèle mis à jour"); });
+    card.append(h("label",{class:"f"}, "Modèle Groq", model),
+      h("div",{class:"row"}, h("span",{class:"small muted", style:"flex:1"}, "Clé enregistrée : gsk_…"+key.slice(-4)),
+        h("button",{class:"btn ghost sm", onclick:()=>{ setGroqKey(""); refreshAI(); render(); toast("Clé supprimée de cet appareil"); }},"Supprimer la clé")));
+  }
+  v.append(card);
+  // offline on-device model
+  const dm = h("select",{id:"deviceModel"}, ...DEVICE_MODELS.map(([id,lab])=>h("option",{value:id, selected:settings.deviceModel===id}, lab)));
+  dm.addEventListener("change",()=>{ settings.deviceModel = dm.value; settings.deviceReady = false; engine = null; engineLoading = null; save("settings"); refreshAI(); render(); });
+  const prog = h("div",{class:"xpbar", hidden:true}, h("span",{style:"width:0%"}));
+  const plabel = h("p",{class:"small muted", hidden:true});
+  const dl = h("button",{class:"btn alt", disabled: !deviceSupported() || undefined, onclick:async ()=>{
+    dl.disabled = true; prog.hidden = false; plabel.hidden = false; plabel.textContent = "Préparation…";
+    try{
+      await loadDevice(p=>{ const f = Math.round((p.progress||0)*100); prog.firstChild.style.width = f+"%"; plabel.textContent = f+" % · "+String(p.text||"").slice(0,80); });
+      refreshAI(); sfx("level"); toast("IA de l'iPhone prête, même sans réseau"); render();
+    }catch(e){ toast(aiMsg(e)); dl.disabled = false; plabel.textContent = aiMsg(e); }
+  }}, settings.deviceReady ? "IA de l'iPhone téléchargée ✓ (tester)" : "Télécharger l'IA de l'iPhone");
+  const prov = h("div",{class:"seg", style:"background:var(--sunk)", role:"group"});
+  [["auto","Auto"],["groq","Groq"],["device","iPhone"]].forEach(([val,lab])=>prov.append(h("button",{"aria-pressed":String(settings.aiProvider===val), onclick:()=>{ settings.aiProvider=val; save("settings"); refreshAI(); render(); }}, lab)));
+  v.append(h("div",{class:"card glass"}, h("h3",null,"IA hors ligne (dans l'iPhone)"),
+    h("p",{class:"small muted"}, deviceSupported() ? "Un petit modèle tourne directement dans ton iPhone, sans réseau. Téléchargement unique, en Wi-Fi de préférence. Il est moins précis que Groq : en mode Auto, il ne sert que quand tu n'as pas de réseau." : "Ce navigateur ne permet pas l'IA dans l'appareil (WebGPU absent). Sur iPhone, ouvre l'appli dans Safari à jour."),
+    h("label",{class:"f"}, "Modèle hors ligne", dm), dl, prog, plabel,
+    h("div",{class:"f"}, "Quelle IA utiliser ?", prov)));
 }
 
 /* ================= boot ================= */
+refreshAI();
 applyTheme();
 render();
 initCloud();
-detectAI().then(()=>{ if (current !== "home") render(); });
 </script>
 </body>
 </html>
