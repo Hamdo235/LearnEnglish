@@ -16,6 +16,8 @@ Un coach de langue quotidien pensé pour l'iPhone : 20 minutes par jour pour dev
 
 **Le Prof** : un enseignant IA bilingue. Il parle surtout anglais, explique en français quand tu bloques, et connaît ta progression (mots, erreurs, scores, activité). Un bouton « Pourquoi ? » sur chaque correction l'interroge directement.
 
+**Mode vocal** : un vrai appel avec le prof. Tu parles, l'appli détecte ta pause, transcrit (Whisper), et le prof répond à voix haute avec une voix naturelle (Orpheus, via Groq). Il corrige tes erreurs à l'écran et t'explique en français si tu bloques.
+
 **Shadowing guidé** : écoute lente, puis 3 répétitions en même temps que la voix, puis enregistrement noté.
 
 En plus : 4 mini-jeux (quiz éclair, phrase à trous, paires, écoute), XP et niveaux, 12 badges, calendrier d'activité, carnet de mots et d'erreurs, outil « Comment dire ? », correcteur d'email pro, thème clair/sombre.

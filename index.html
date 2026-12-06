@@ -236,6 +236,21 @@ textarea{resize:vertical;min-height:90px}
 .quick::-webkit-scrollbar{display:none}
 .quick button{flex:none;border:1px solid var(--line-2);background:var(--surface);border-radius:999px;padding:7px 12px;font-weight:600;font-size:.83rem}
 
+/* voice call */
+.call{display:flex;flex-direction:column;align-items:center;gap:14px;padding:22px 16px;text-align:center}
+.orb{width:150px;height:150px;border-radius:50%;border:0;position:relative;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#9AA6FF,var(--accent) 55%,#2E37A8);box-shadow:0 0 0 0 var(--accent-soft),0 20px 60px -20px var(--accent);transition:transform .12s linear;--lv:0}
+.orb::before{content:"";position:absolute;inset:-14px;border-radius:50%;border:2px solid color-mix(in srgb,var(--accent) 45%,transparent);transform:scale(calc(1 + var(--lv)*.35));opacity:calc(.25 + var(--lv));transition:transform .1s linear,opacity .1s linear}
+.orb svg{width:46px;height:46px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.orb.idle{background:radial-gradient(circle at 35% 30%,#3A4170,#232835 60%)}
+.orb.think{animation:breathe 1.4s ease-in-out infinite}
+.orb.speak{animation:breathe .9s ease-in-out infinite}
+@keyframes breathe{50%{transform:scale(1.06)}}
+.cstate{font-weight:700;color:var(--muted);min-height:1.5em}
+.csay{font-size:1.2rem;font-weight:700;line-height:1.4}
+.cyou{font-size:.92rem;color:var(--muted)}
+.hang{background:var(--bad);color:#fff}
+.vlog{display:flex;flex-direction:column;gap:8px;width:100%}
+
 /* challenge */
 .timer{font:800 3.2rem/1 var(--f-display);font-variant-numeric:tabular-nums;text-align:center;color:var(--ink)}
 .score{display:grid;grid-template-columns:96px 1fr 34px;gap:8px;align-items:center;font-size:.9rem;font-weight:600}
@@ -498,7 +513,7 @@ function buzz(){ try{ navigator.vibrate && navigator.vibrate(12); }catch{} }
 /* ================= storage ================= */
 function lsGet(k){ try{ return JSON.parse(localStorage.getItem(k)); }catch{ return null; } }
 function lsSet(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch{} }
-let settings = Object.assign({lang:"en",level:"B1",goal:"work",minutes:20,rate:1,theme:"dark",motion:true,sound:true,aiProvider:"auto",groqModel:"llama-3.3-70b-versatile",deviceModel:"Qwen2.5-0.5B-Instruct",deviceReady:false,updatedAt:0}, lsGet("fc:settings")||{});
+let settings = Object.assign({lang:"en",level:"B1",goal:"work",minutes:20,rate:1,theme:"dark",motion:true,sound:true,aiProvider:"auto",groqModel:"llama-3.3-70b-versatile",deviceModel:"Qwen2.5-0.5B-Instruct",deviceReady:false,voice:"hannah",updatedAt:0}, lsGet("fc:settings")||{});
 if (!settings.v2){ settings.v2 = true; if (settings.theme === "auto") settings.theme = "dark"; lsSet("fc:settings", settings); }
 const progress = {};
 function blank(){ return {cards:[],streak:0,lastDay:null,days:{},mistakes:[],today:null,chat:null,xp:0,xpDays:{},badges:{},games:{},stats:{},updatedAt:0}; }
@@ -632,12 +647,13 @@ async function groqChat(input, json, signal){
 async function groqTest(key){
   try{ const r = await fetch(GROQ + "/models", {headers:{"Authorization":"Bearer "+key}}); return r.ok ? "ok" : (r.status === 401 || r.status === 403) ? "bad" : "err"; }catch{ return "offline"; }
 }
-async function transcribe(blob){
+async function transcribe(blob, opts={}){
   const fd = new FormData(), type = blob.type || "";
   const ext = type.includes("mp4") || type.includes("m4a") || type.includes("aac") ? "m4a" : type.includes("ogg") ? "ogg" : type.includes("wav") ? "wav" : "webm";
   fd.append("file", blob, "speech." + ext);
   fd.append("model", "whisper-large-v3-turbo");
-  fd.append("language", LANGS[settings.lang].code.slice(0,2));
+  if (opts.auto) fd.append("prompt", "Conversation between an English teacher and a French-speaking learner. The learner speaks mostly English, sometimes French.");
+  else fd.append("language", LANGS[settings.lang].code.slice(0,2));
   fd.append("response_format", "json");
   let r;
   try{ r = await fetch(GROQ + "/audio/transcriptions", {method:"POST", headers:{"Authorization":"Bearer "+groqKey()}, body: fd}); }catch{ throw {code:"offline"}; }
@@ -914,7 +930,7 @@ function pool(){
 /* ================= routing ================= */
 let current = "home", lastViewKey = "", session = null;
 const TOP_TABS = ["home","prof","practice","me"];
-function go(v){ current = v; if (v !== "play") game = null; render(); window.scrollTo({top:0, behavior: motionOK() ? "smooth" : "auto"}); }
+function go(v){ if (v !== "voice" && call) stopCall(false); current = v; if (v !== "play") game = null; render(); window.scrollTo({top:0, behavior: motionOK() ? "smooth" : "auto"}); }
 document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>{ buzz(); if (TOP_TABS.includes(b.dataset.tab)) session = null; go(b.dataset.tab); }));
 $("#back").addEventListener("click",()=>go(session ? "home" : "practice"));
 /* guided session: the app decides the order, the learner just presses "Suivant" */
@@ -952,7 +968,7 @@ function render(){
   const v = $("#view"); v.replaceChildren(); v.classList.remove("enter");
   const key = current + "|" + (current==="talk" ? talkMode : current==="me" ? meTab : current==="play" ? (game ? game.type : "") : "");
   if (key !== lastViewKey){ void v.offsetWidth; v.classList.add("enter"); lastViewKey = key; }
-  ({home:viewHome, prof:viewProf, practice:viewPractice, words:viewWords, review:viewReview, shadow:viewShadow, talk:viewTalk, challenge:viewChallenge, play:viewPlay, me:viewMe}[current] || viewHome)(v);
+  ({home:viewHome, prof:viewProf, practice:viewPractice, voice:viewVoice, words:viewWords, review:viewReview, shadow:viewShadow, talk:viewTalk, challenge:viewChallenge, play:viewPlay, me:viewMe}[current] || viewHome)(v);
   if (session && session.plan.includes(current)){ const sb = sessionBar(); if (sb) v.append(sb); }
 }
 
@@ -1057,7 +1073,8 @@ function viewPractice(v){
   const tile = (ic, t, d, fn)=>h("button",{class:"game glass", onclick:()=>{ buzz(); session = null; fn(); }}, h("span",{class:"tile"}, icon(ic)), h("b",null,t), h("span",null,d));
   const sec = (title, ...tiles)=>[h("span",{class:"eyebrow", style:"margin-top:6px"}, title), h("div",{class:"games"}, ...tiles)];
   v.append(...sec("Parler",
-    tile("chat","Conversation","Jeu de rôle au travail, corrigé", ()=>{ talkMode="chat"; go("talk"); }),
+    tile("mic","Appel vocal","Parle à voix haute avec le prof", ()=>{ voiceTopic = "prof"; go("voice"); }),
+    tile("chat","Conversation écrite","Jeu de rôle au travail, corrigé", ()=>{ talkMode="chat"; go("talk"); }),
     tile("timer","Défi 60 s","Parle une minute sans t'arrêter", ()=>go("challenge")),
     tile("spark","Comment dire ?","Français → 3 façons en anglais", ()=>{ talkMode="say"; go("talk"); }),
     tile("mail","Email pro","Corrige et améliore un email", ()=>{ talkMode="mail"; go("talk"); })));
@@ -1131,6 +1148,7 @@ function viewProf(v){
   v.append(h("section",{class:"hello"}, h("span",{class:"eyebrow"},"Ton enseignant personnel"), h("h1",null,"Prof"),
     h("p",{class:"muted"},"Il voit ta progression, tes mots et tes erreurs. Il te parle en anglais et t'explique en français quand tu bloques.")));
   if (!aiReady()){ v.append(aiUnavailable()); return; }
+  if (groqKey()) v.append(h("button",{class:"btn block", onclick:()=>{ voiceTopic = "prof"; go("voice"); }}, icon("mic"), "Parler avec le prof à voix haute"));
   const box = h("div",{class:"chat", id:"profChat"});
   if (!p.prof.length) box.append(h("div",{class:"msg bot glass prof"}, ...mdLite("Hi! I'm your teacher. I can see your progress in the app, so ask me anything: a word, a grammar point, an email, or what to work on next.\n\n*(Je parle surtout anglais pour que tu progresses, mais si tu ne comprends pas, écris en français ou appuie sur « Explique en français ».)*")));
   p.prof.forEach(m=>box.append(m.role === "user" ? h("div",{class:"msg me"}, m.content) : h("div",{class:"msg bot glass prof"}, ...mdLite(m.content))));
@@ -1160,6 +1178,236 @@ async function askProf(q, label){
   profBusy = false; save(); if (current === "prof") render();
 }
 function askProfBtn(label, q){ return h("button",{class:"askprof", onclick:(e)=>{ e.stopPropagation(); askProf(q); }}, icon("prof"), label); }
+
+/* ================= VOICE: spoken conversation (Groq Whisper in, Groq Orpheus voice out) ================= */
+const VOICES = [["hannah","Hannah · femme, chaleureuse"],["diana","Diana · femme, claire"],["troy","Troy · homme, posé"],["austin","Austin · homme, dynamique"],["daniel","Daniel · homme, grave"],["device","Voix de l'iPhone (hors ligne)"]];
+let ttsOff = false, curSrc = null;
+function audioCtx(){ actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === "suspended") actx.resume(); return actx; }
+function unlockAudio(){
+  try{ const c = audioCtx(), b = c.createBuffer(1, 1, 22050), s = c.createBufferSource(); s.buffer = b; s.connect(c.destination); s.start(0); }catch{}
+  try{ const u = new SpeechSynthesisUtterance(" "); u.volume = 0; speechSynthesis.speak(u); }catch{}
+}
+function splitSpeech(text, max=180){
+  const parts = String(text).replace(/\s+/g," ").trim().match(/[^.!?]+[.!?]*\s*/g) || [];
+  const out = []; let cur = "";
+  for (const p of parts){ if ((cur + p).length > max && cur){ out.push(cur.trim()); cur = ""; } cur += p; }
+  if (cur.trim()) out.push(cur.trim());
+  return out.flatMap(c=> c.length <= max ? [c] : c.match(new RegExp(".{1,"+max+"}(\\s|$)","g")).map(x=>x.trim()));
+}
+async function groqSpeech(text){
+  let r;
+  try{ r = await fetch(GROQ + "/audio/speech", {method:"POST", headers:{"Content-Type":"application/json", "Authorization":"Bearer "+groqKey()},
+    body: JSON.stringify({model:"canopylabs/orpheus-v1-english", voice: settings.voice || "hannah", input: text, response_format:"wav"})}); }
+  catch{ throw {code:"offline"}; }
+  if (!r.ok){ let m = ""; try{ const j = await r.json(); m = (j.error && (j.error.message || j.error.code)) || ""; }catch{} throw {code: /terms/i.test(m) ? "tts_terms" : r.status === 429 ? "rate_limited" : "tts_failed", message: m}; }
+  return await r.arrayBuffer();
+}
+function playBuffer(buf){
+  return new Promise(async (res)=>{
+    try{ const c = audioCtx(), ab = await c.decodeAudioData(buf.slice(0)); const s = c.createBufferSource(); s.buffer = ab; s.connect(c.destination); curSrc = s; s.onended = ()=>{ if (curSrc === s) curSrc = null; res(); }; s.start(0); }
+    catch{ res(); }
+  });
+}
+function stopSpeaking(){ try{ curSrc && curSrc.stop(); }catch{} curSrc = null; try{ speechSynthesis.cancel(); }catch{} }
+function deviceSay(text, tag){
+  return new Promise(res=>{
+    let done = false; const fin = ()=>{ if (!done){ done = true; res(); } };
+    try{
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(String(text)); u.lang = tag; u.rate = settings.rate || 1;
+      const pre = tag.slice(0,2).toLowerCase(), pref = voices.filter(v => v.lang && v.lang.replace("_","-").toLowerCase().startsWith(pre));
+      const vv = pref.find(v=>/enhanced|premium|natural|siri/i.test(v.name) && v.lang.replace("_","-")===tag) || pref.find(v=>v.lang.replace("_","-")===tag) || pref[0];
+      if (vv) u.voice = vv;
+      u.onend = fin; u.onerror = fin; speechSynthesis.speak(u);
+      setTimeout(fin, 2500 + String(text).length * 110);
+    }catch{ fin(); }
+  });
+}
+/* speak English with the natural Groq voice (sentence by sentence, the next one is fetched while the current one plays) */
+async function sayEnglish(text, alive){
+  const tag = LANGS[settings.lang].tts;
+  if (settings.lang !== "en" || settings.voice === "device" || ttsOff || !groqKey()) return deviceSay(text, tag);
+  const chunks = splitSpeech(text); if (!chunks.length) return;
+  let next = groqSpeech(chunks[0]);
+  for (let i=0; i<chunks.length; i++){
+    let buf;
+    try{ buf = await next; }
+    catch(e){
+      ttsOff = true;
+      toast(e.code === "tts_terms" ? "Voix naturelle : accepte les conditions du modèle Orpheus sur console.groq.com (voir Réglages). Voix de l'iPhone en attendant." : "Voix naturelle indisponible, j'utilise la voix de l'iPhone.");
+      return deviceSay(chunks.slice(i).join(" "), tag);
+    }
+    if (i+1 < chunks.length) next = groqSpeech(chunks[i+1]);
+    if (alive && !alive()) return;
+    await playBuffer(buf);
+    if (alive && !alive()) return;
+  }
+}
+/* listen until the learner stops talking (voice activity detection on the mic level) */
+function listenTurn(call){
+  return new Promise(async (resolve)=>{
+    let stream;
+    try{ stream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true, noiseSuppression:true, autoGainControl:true}}); }
+    catch{ resolve({error:"mic_denied"}); return; }
+    const c = audioCtx(), src = c.createMediaStreamSource(stream), an = c.createAnalyser(); an.fftSize = 1024; src.connect(an);
+    const data = new Float32Array(an.fftSize);
+    const mime = ["audio/mp4","audio/webm;codecs=opus","audio/webm"].find(m=>{ try{ return MediaRecorder.isTypeSupported(m); }catch{ return false; } });
+    let mr; try{ mr = new MediaRecorder(stream, mime ? {mimeType:mime} : undefined); }catch{ mr = new MediaRecorder(stream); }
+    const chunks = []; mr.ondataavailable = e=>{ if (e.data && e.data.size) chunks.push(e.data); };
+    let floor = 0, n = 0, spoke = false, lastVoice = Date.now(), t0 = Date.now(), finished = false;
+    const finish = (why)=>{ if (finished) return; finished = true; clearInterval(iv); call.stopListen = null;
+      mr.onstop = ()=>{ stream.getTracks().forEach(t=>t.stop()); try{ src.disconnect(); }catch{}
+        resolve({blob: spoke || why === "manual" ? new Blob(chunks, {type: mr.mimeType || mime || "audio/mp4"}) : null, why}); };
+      try{ mr.stop(); }catch{ mr.onstop(); } };
+    call.stopListen = finish;
+    mr.start(250);
+    const iv = setInterval(()=>{
+      an.getFloatTimeDomainData(data); let sum = 0; for (let i=0;i<data.length;i++) sum += data[i]*data[i];
+      const rms = Math.sqrt(sum/data.length), now = Date.now();
+      if (now - t0 < 400){ floor += rms; n++; return; }
+      const base = n ? floor/n : 0.005, thr = Math.max(0.018, base*3);
+      const lv = Math.min(1, rms / (thr*3)); const orb = document.getElementById("orb"); if (orb) orb.style.setProperty("--lv", lv.toFixed(2));
+      if (rms > thr){ spoke = true; lastVoice = now; }
+      if (spoke && now - lastVoice > 1400) finish("silence");
+      else if (!spoke && now - t0 > 9000) finish("nothing");
+      else if (now - t0 > 45000) finish("max");
+    }, 60);
+  });
+}
+let call = null;
+function voiceSystem(topic){
+  const L = LANGS[settings.lang], sc = SCENARIOS.find(x=>x.id===topic);
+  const who = sc ? `Role-play this situation with me and stay in character: ${sc.en}. You are also secretly my ${L.name} teacher.` : `You are my personal ${L.name} teacher ("Prof") having a relaxed spoken conversation with me, to make me speak as much as possible.`;
+  return `${who}
+I am ${learner()}.
+THIS IS A LIVE VOICE CALL: your words are read aloud by a text-to-speech voice, and my words come from speech recognition (ignore punctuation, capitalisation and small recognition errors, and guess what I meant).
+Reply with only JSON: {"say":"...","fr":null,"correction":null}
+- "say": what you say out loud in natural spoken ${L.name}, adapted to level ${settings.level}: 1 to 3 short sentences (max 40 words), no markdown, no emojis, no lists. Usually end with a question so I keep talking. If I made an important mistake, naturally say the correct version back to me (recast) without lecturing.
+- "fr": null, EXCEPT when I speak French, say I don't understand, ask for help, or seem lost: then a short spoken explanation in French (max 2 sentences, friendly French teacher tone, "tu"), and "say" invites me to try again in ${L.name}.
+- "correction": null, or my single most important real grammar/vocabulary mistake in my LAST message: {"original":"what I said","better":"natural correct version","why_fr":"very short French explanation"}.
+${sc ? "" : "Use what you know about me to choose topics, reuse my recent chunks and check my usual mistakes:\n" + learnerContext()}`;
+}
+async function startCall(topic){
+  if (!groqKey()){ toast("Le mode vocal a besoin de la clé Groq (Profil → Réglages)."); return; }
+  if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder)){ toast("Le micro n'est pas disponible dans ce navigateur."); return; }
+  unlockAudio(); stopCall(true);
+  call = {topic, id: Date.now(), msgs: [], log: [], fixes: [], state: "think", say: "", fr: "", you: "", turns: 0};
+  logAct("appel vocal", (SCENARIOS.find(x=>x.id===topic)||{fr:"Prof"}).fr);
+  if (current !== "voice") go("voice"); else render();
+  voiceLoop(call.id, true);
+}
+function stopCall(silent){
+  if (!call) return;
+  const c = call; call = null;
+  try{ c.stopListen && c.stopListen("hangup"); }catch{} stopSpeaking();
+  if (!silent && c.turns){ toast(c.turns+" échange"+(c.turns>1?"s":"")+" à l'oral · bravo !"); }
+  save();
+}
+function setCall(state, extra){ if (!call) return; call.state = state; Object.assign(call, extra||{}); if (current === "voice") paintCall(); }
+async function voiceLoop(id, opening){
+  const alive = ()=> call && call.id === id;
+  let userText = opening ? null : "";
+  while (alive()){
+    // 1. the teacher talks
+    setCall("think");
+    const msgs = [{role:"system", content: voiceSystem(call.topic)}].concat(call.msgs.slice(-16));
+    if (opening) msgs.push({role:"user", content:"(The call starts now. Greet me briefly and ask your first question.)"});
+    let r;
+    try{ r = await aiApi.json(msgs); }
+    catch(e){ if (!alive()) return; setCall("idle", {say:"", fr:"", note: aiMsg(e) || "Problème de connexion."}); return; }
+    if (!alive()) return;
+    opening = false;
+    const say = String(r && r.say || "").trim(), fr = String(r && r.fr || "").trim();
+    call.msgs.push({role:"assistant", content: JSON.stringify({say, fr: fr || null})});
+    if (r && r.correction && r.correction.better && call.log.length){ const cr = r.correction; call.fixes.push(cr); addMistake(cr.original, cr.better, cr.why_fr); }
+    call.log.push({who:"prof", say, fr, fix: r && r.correction && r.correction.better ? r.correction : null});
+    setCall("speak", {say, fr, fix: r && r.correction && r.correction.better ? r.correction : null, note:""});
+    await sayEnglish(say, alive);
+    if (fr && alive()) await deviceSay(fr, "fr-FR");
+    if (!alive()) return;
+    // 2. the learner talks
+    setCall("listen");
+    const res = await listenTurn(call);
+    if (!alive()) return;
+    if (res.error){ setCall("idle", {note: aiMsg({code:res.error})}); return; }
+    if (!res.blob){ setCall("idle", {note:"Je ne t'entends pas. Touche le cercle quand tu veux parler."}); return; }
+    setCall("think", {you:"…"});
+    try{ userText = await transcribe(res.blob, {auto:true}); }
+    catch(e){ if (!alive()) return; setCall("idle", {note: aiMsg(e)}); return; }
+    if (!alive()) return;
+    if (!userText || userText.length < 2){ setCall("idle", {note:"Je n'ai pas compris. Touche le cercle et réessaie."}); return; }
+    call.you = userText; call.turns++; call.msgs.push({role:"user", content:userText}); call.log.push({who:"me", text:userText});
+    const t = ensureToday(); t.talk = (t.talk||0)+1; bump("chats"); addXP(5); if (t.talk >= talkTarget()) markDone("talk");
+    save();
+  }
+}
+function orbTap(){
+  if (!call) return;
+  buzz();
+  if (call.state === "listen"){ call.stopListen && call.stopListen("manual"); return; }
+  if (call.state === "speak"){ const id = call.id; call.id = Date.now(); stopSpeaking(); resumeListening(); return; }
+  if (call.state === "idle"){ unlockAudio(); resumeListening(); }
+}
+async function resumeListening(){
+  // learner wants to talk now: listen, then continue the normal loop
+  if (!call) return;
+  const id = call.id;
+  setCall("listen");
+  const res = await listenTurn(call);
+  if (!call || call.id !== id) return;
+  if (res.error){ setCall("idle", {note: aiMsg({code:res.error})}); return; }
+  if (!res.blob){ setCall("idle", {note:"Je ne t'entends pas. Touche le cercle quand tu veux parler."}); return; }
+  setCall("think", {you:"…"});
+  let txt; try{ txt = await transcribe(res.blob, {auto:true}); }catch(e){ if (call && call.id === id) setCall("idle", {note: aiMsg(e)}); return; }
+  if (!call || call.id !== id) return;
+  if (!txt || txt.length < 2){ setCall("idle", {note:"Je n'ai pas compris. Touche le cercle et réessaie."}); return; }
+  call.you = txt; call.turns++; call.msgs.push({role:"user", content:txt}); call.log.push({who:"me", text:txt});
+  const t = ensureToday(); t.talk = (t.talk||0)+1; bump("chats"); addXP(5); if (t.talk >= talkTarget()) markDone("talk");
+  save();
+  voiceLoop(id, false);
+}
+const CALL_LABEL = {listen:"Je t'écoute… parle, puis fais une pause", think:"Le prof réfléchit…", speak:"Le prof parle… (touche pour l'interrompre)", idle:"En pause · touche le cercle pour parler"};
+function paintCall(){
+  const box = document.getElementById("callBox"); if (!box || !call) return;
+  const orb = document.getElementById("orb"); orb.className = "orb " + ({listen:"", think:"think", speak:"speak", idle:"idle"}[call.state]);
+  orb.replaceChildren(icon(call.state === "speak" ? "speak" : "mic")); orb.style.setProperty("--lv", 0);
+  document.getElementById("cState").textContent = call.note || CALL_LABEL[call.state];
+  const sayEl = document.getElementById("cSay"); sayEl.textContent = call.say || "";
+  document.getElementById("cFr").textContent = call.fr || ""; document.getElementById("cFr").hidden = !call.fr;
+  const you = document.getElementById("cYou"); you.textContent = call.you ? "Toi : « "+call.you+" »" : ""; 
+  const fx = document.getElementById("cFix"); fx.replaceChildren();
+  if (call.fix) fx.append(h("div",{class:"fix wide", style:"text-align:left"}, h("s",null, call.fix.original), h("b",null, call.fix.better), call.fix.why_fr ? h("span",{class:"muted"}, call.fix.why_fr) : null));
+}
+function viewVoice(v){
+  v.append(h("section",{class:"hello"}, h("span",{class:"eyebrow"},"Mode vocal"), h("h1",null,"Appel avec ton prof"),
+    h("p",{class:"muted"},"Parle normalement, en anglais. Quand tu fais une pause, il te répond à voix haute. Tu bloques ? Dis-le en français.")));
+  if (!groqKey()){ v.append(aiUnavailable()); return; }
+  if (!call){
+    const pick = h("div",{class:"scen", role:"group"});
+    [["prof","Discussion libre avec le prof"]].concat(SCENARIOS.map(x=>[x.id, x.fr])).forEach(([id,lab])=>pick.append(h("button",{"aria-pressed":String(voiceTopic===id), onclick:()=>{ voiceTopic = id; render(); }}, lab)));
+    v.append(h("span",{class:"eyebrow"},"De quoi veux-tu parler ?"), pick,
+      h("div",{class:"card glass call"},
+        h("button",{class:"orb idle", id:"orb", "aria-label":"Démarrer l'appel", onclick:()=>startCall(voiceTopic)}, icon("mic")),
+        h("b",null,"Touche pour démarrer l'appel"),
+        h("p",{class:"small muted"},"Mets des écouteurs pour une meilleure écoute. Voix : "+((VOICES.find(x=>x[0]===settings.voice)||VOICES[0])[1].split(" · ")[0])+" (modifiable dans Réglages)."))); 
+    return;
+  }
+  const sc = SCENARIOS.find(x=>x.id===call.topic);
+  v.append(h("div",{class:"card glass call", id:"callBox"},
+    h("span",{class:"pill"}, sc ? sc.fr : "Discussion libre"),
+    h("button",{class:"orb", id:"orb", "aria-label":"Parler / interrompre", onclick:orbTap}, icon("mic")),
+    h("p",{class:"cstate", id:"cState"}),
+    h("p",{class:"csay", id:"cSay"}),
+    h("p",{class:"small muted", id:"cFr", hidden:true}),
+    h("p",{class:"cyou", id:"cYou"}),
+    h("div",{id:"cFix", style:"width:100%"}),
+    h("div",{class:"row", style:"justify-content:center"},
+      h("button",{class:"btn hang", onclick:()=>{ stopCall(false); render(); }}, "Raccrocher"))));
+  paintCall();
+  const done = call.log.filter(x=>x.who==="me").length;
+  if (done) v.append(h("p",{class:"small muted", style:"text-align:center"}, done+" réponse"+(done>1?"s":"")+" · chaque réponse compte pour ta conversation du jour"));
+}
+let voiceTopic = "prof";
 
 /* ================= STEP 1 words ================= */
 function viewWords(v){
@@ -1357,7 +1605,8 @@ function viewChat(v){
   const sc = h("div",{class:"scen", role:"group","aria-label":"Situations"});
   SCENARIOS.forEach(s=>sc.append(h("button",{"aria-pressed":String(ch.scenario===s.id), onclick:()=>startChat(s.id)}, s.fr)));
   v.append(sc);
-  if (!ch.scenario){ v.append(h("div",{class:"card glass"}, h("h3",null,"Choisis une situation"), h("p",{class:"muted"},"Ton partenaire IA joue le rôle, te répond à voix haute, et corrige chacune de tes phrases avec la version d'un natif. Le français est accepté si tu bloques."))); return; }
+  if (!ch.scenario){ if (groqKey()) v.append(h("button",{class:"btn alt block", onclick:()=>{ voiceTopic = "prof"; go("voice"); }}, icon("mic"), "Ou parle à voix haute avec le prof")); v.append(h("div",{class:"card glass"}, h("h3",null,"Choisis une situation"), h("p",{class:"muted"},"Ton partenaire IA joue le rôle, te répond à voix haute, et corrige chacune de tes phrases avec la version d'un natif. Le français est accepté si tu bloques."))); return; }
+  if (groqKey()) v.append(h("button",{class:"btn alt block", onclick:()=>{ voiceTopic = ch.scenario; go("voice"); }}, icon("mic"), "Passer en appel vocal (on parle à voix haute)"));
   v.append(h("div",{class:"row between small muted", style:"font-weight:700"}, h("span",null, "Échanges : "+Math.min(t.talk,talkTarget())+" / "+talkTarget()),
     h("button",{class:"btn glassy sm", onclick:()=>startChat(ch.scenario)},"Recommencer")));
   const box = h("div",{class:"chat", id:"chat"});
@@ -1733,6 +1982,12 @@ function meSettings(v){
     h("div",{class:"f"}, "Apparence", segOf([["dark","Sombre"],["light","Clair"]],"theme", applyTheme)),
     sw("sound","Sons"), sw("motion","Animations", applyTheme)));
   v.append(reminderCard(false));
+  const vs = h("select",{id:"voiceSel"}, ...VOICES.map(([id,lab])=>h("option",{value:id, selected:(settings.voice||"hannah")===id}, lab)));
+  vs.addEventListener("change",()=>{ settings.voice = vs.value; ttsOff = false; save("settings"); });
+  const vtest = h("button",{class:"btn sm alt", onclick:async ()=>{ unlockAudio(); ttsOff = false; vtest.disabled = true; await sayEnglish("Hi! I'm your English teacher. Shall we practise together today?"); vtest.disabled = false; }}, icon("speak"), "Écouter");
+  v.append(h("div",{class:"card glass"}, h("h3",null,"Voix du prof (mode vocal)"),
+    h("p",{class:"small muted"},"Les voix naturelles viennent de Groq (gratuit, avec ta clé). Si tu entends la voix robotique de l'iPhone, ouvre console.groq.com → Playground, choisis le modèle « orpheus-v1-english » et accepte ses conditions, une seule fois."),
+    h("div",{class:"row", style:"flex-wrap:nowrap"}, vs, vtest)));
   v.append(h("div",{class:"card glass"}, h("h3",null,"Sauvegarde"),
     h("p",{class:"small"}, "Ta progression est gardée ", h("b",null, syncState==="cloud" ? "dans ton compte (privée)" : "sur cet iPhone"), ". Elle reste là même après une mise à jour de l'appli.")));
 }
