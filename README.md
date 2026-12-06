@@ -12,6 +12,12 @@ Un coach de langue quotidien pensé pour l'iPhone : 20 minutes par jour pour dev
 | Conversation | 7 min | Jeu de rôle au travail à la voix, chaque phrase corrigée |
 | Défi 60 s | 2 min | Parle une minute, l'appli transcrit et te donne un bilan |
 
+**Simple à suivre** : un seul bouton « Commencer ma séance » enchaîne les étapes, avec une version express de 5 minutes les jours chargés. Un rappel quotidien s'ajoute au Calendrier de l'iPhone.
+
+**Le Prof** : un enseignant IA bilingue. Il parle surtout anglais, explique en français quand tu bloques, et connaît ta progression (mots, erreurs, scores, activité). Un bouton « Pourquoi ? » sur chaque correction l'interroge directement.
+
+**Shadowing guidé** : écoute lente, puis 3 répétitions en même temps que la voix, puis enregistrement noté.
+
 En plus : 4 mini-jeux (quiz éclair, phrase à trous, paires, écoute), XP et niveaux, 12 badges, calendrier d'activité, carnet de mots et d'erreurs, outil « Comment dire ? », correcteur d'email pro, thème clair/sombre.
 
 ## L'IA (gratuite)
