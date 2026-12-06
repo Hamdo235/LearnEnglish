@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="HamdoLearn">
-<meta name="theme-color" content="#0B0D12">
+<meta name="theme-color" content="#0E0F12">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icon-512.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -409,6 +409,70 @@ textarea,input[type=text],input[type=password],input[type=time],select{backgroun
 .quick button{position:relative}
 .bar:has(#back:not([hidden])) .brand span{display:none}
 
+/* ================= GRAPHITE: sober monochrome over glass ================= */
+/* Light-black base, smoky grey light behind the glass, white as the only "accent"; colour is kept for meaning only (green, red, amber). */
+:root{
+  --bg:#0E0F12; --ink:#EEEFF2; --muted:#9A9EA8;
+  --accent:#ECEDF1; --accent-hi:#FFFFFF; --accent-text:#ECEDF1; --accent-soft:rgba(255,255,255,.10); --on-accent:#0E0F12; --mark:rgba(255,255,255,.16);
+  --au-1:#5C616D; --au-2:#3B3F48; --au-3:#70757F; --au-4:#2C2F36; --au-op:.38;
+  --btn-bg:linear-gradient(180deg,#FFFFFF,#DFE1E6); --btn-ink:#0E0F12;
+  --orb-bg:radial-gradient(circle at 35% 28%,#FFFFFF,#CDD0D7 38%,#5F6470);
+  --fill-bar:linear-gradient(90deg,#9EA3AD,#FFFFFF);
+}
+:root[data-theme="light"]{
+  --bg:#F1F2F4; --ink:#121418; --muted:#5F6470;
+  --accent:#17191D; --accent-hi:#000; --accent-text:#17191D; --accent-soft:rgba(18,21,28,.07); --on-accent:#FFFFFF; --mark:rgba(18,21,28,.10);
+  --au-1:#C3C7D0; --au-2:#E3E5EA; --au-3:#B2B7C2; --au-4:#D6D9DF; --au-op:.7;
+  --btn-bg:linear-gradient(180deg,#30333A,#121418); --btn-ink:#FFFFFF;
+  --orb-bg:radial-gradient(circle at 35% 28%,#6B707C,#2B2E34 45%,#0E0F12);
+  --fill-bar:linear-gradient(90deg,#5F6470,#121418);
+}
+.btn,.send,.icon-btn.on,.bigmic{background:var(--btn-bg);color:var(--btn-ink);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 10px 24px -14px rgba(0,0,0,.85)}
+.btn svg,.send svg,.icon-btn.on svg,.bigmic svg{stroke:var(--btn-ink)}
+.btn.hang{background:linear-gradient(180deg,#FF7A7A,#E04848);color:#fff}
+.msg.me{background:var(--btn-bg);color:var(--btn-ink);box-shadow:inset 0 1px 0 rgba(255,255,255,.5)}
+.scen button[aria-pressed="true"],.phase span.on{background:var(--btn-bg);color:var(--btn-ink)}
+.langs button[aria-pressed="true"],.pairs .choice.sel{border-color:var(--ink);background:rgba(255,255,255,.12)}
+.tile{background:linear-gradient(150deg,rgba(255,255,255,.16),rgba(255,255,255,.05));box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}
+.tile svg,:root[data-theme="light"] .tile svg{stroke:var(--ink)}
+:root[data-theme="light"] .tile{background:linear-gradient(150deg,rgba(255,255,255,.95),rgba(255,255,255,.6))}
+.hero{background:linear-gradient(155deg,rgba(255,255,255,.17),var(--g-fill) 50%,rgba(255,255,255,.05))}
+:root[data-theme="light"] .hero{background:linear-gradient(155deg,rgba(255,255,255,.95),rgba(255,255,255,.6))}
+.lvlbadge{background:linear-gradient(150deg,rgba(255,255,255,.2),rgba(255,255,255,.06));color:var(--ink)}
+.xpbar>span,.progress>span,.dots i.on{background:var(--fill-bar)}
+.orb{background:var(--orb-bg);box-shadow:0 22px 60px -24px rgba(0,0,0,.9),inset 0 1px 0 rgba(255,255,255,.7)}
+.orb svg{stroke:var(--btn-ink)}
+.orb.idle{background:linear-gradient(160deg,rgba(255,255,255,.16),rgba(255,255,255,.05))} .orb.idle svg{stroke:var(--ink)}
+.orb::before{border-color:color-mix(in srgb,var(--ink) 35%,transparent)}
+.icon-btn.rec{background:var(--bad)} .icon-btn.rec svg{stroke:#fff}
+.tab[aria-current="page"]{color:var(--ink)}
+.tab{color:color-mix(in srgb,var(--muted) 85%,transparent)}
+.brand b{color:var(--muted)!important}
+
+/* ================= ERGONOMICS ================= */
+html,body{overscroll-behavior-y:none}
+/* chat screens: messages fill the page, the input dock stays at the bottom */
+.wrap.chatview{min-height:calc(100dvh - 64px - env(safe-area-inset-top,0px))}
+.wrap.chatview>.chat{flex:1}
+.titlebar{display:flex;align-items:center;gap:10px;padding-top:2px}
+.titlebar h1{flex:1;font-size:1.6rem}
+.dock{position:sticky;bottom:calc(88px + env(safe-area-inset-bottom,0px));z-index:4;display:flex;flex-direction:column;gap:8px;margin-top:auto;padding-top:6px}
+.dock .composer{box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 16px 40px -16px rgba(0,0,0,.9)}
+.composer textarea{max-height:140px;overflow-y:auto}
+.send.voicecall{background:linear-gradient(160deg,rgba(255,255,255,.16),rgba(255,255,255,.06))} .send.voicecall svg{stroke:var(--ink)}
+.pillbtn{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:999px;padding:8px 13px;font-weight:700;font-size:.85rem;color:var(--ink);background:linear-gradient(160deg,rgba(255,255,255,.16),rgba(255,255,255,.05));box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}
+.pillbtn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.pillbtn.solid{background:var(--btn-bg);color:var(--btn-ink)}
+.welcome{align-items:flex-start}
+.welcome .quick{flex-wrap:wrap;overflow:visible}
+/* while typing, the tab bar slides away to give the keyboard room */
+.tabs{transition:transform .3s var(--ease),opacity .3s}
+body.typing .tabs{transform:translateY(140%);opacity:0;pointer-events:none}
+body.typing .dock{bottom:calc(8px + env(safe-area-inset-bottom,0px))}
+body.typing .sessbar{display:none}
+body.typing main .wrap{padding-bottom:24px}
+.stickybar{position:sticky;top:calc(64px + env(safe-area-inset-top,0px));z-index:3;display:flex;flex-direction:column;gap:10px;padding:8px 0 6px;margin:0 -4px;padding-inline:4px;background:linear-gradient(var(--bg) 70%,transparent);border-radius:0 0 16px 16px}
+
 </style>
 
 </head>
@@ -417,7 +481,7 @@ textarea,input[type=text],input[type=password],input[type=time],select{backgroun
 
 <header class="top"><div class="wrap"><div class="bar glass">
   <button class="back" id="back" hidden>‹ Retour</button>
-  <div class="brand"><img class="logo" src="apple-touch-icon.png" alt=""><span>Hamdo<b style="color:var(--accent-text)">Learn</b></span></div>
+  <div class="brand"><img class="logo" src="apple-touch-icon.png" alt=""><span>Hamdo<b>Learn</b></span></div>
   <span class="chip" id="lvlChip">Niv. 1</span>
   <span class="chip fire" id="streakChip">🔥 0</span>
 </div></div></header>
@@ -822,7 +886,7 @@ async function initCloud(){
 function applyTheme(){
   const r = document.documentElement;
   r.setAttribute("data-theme", settings.theme === "light" ? "light" : "dark");
-  const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute("content", settings.theme === "light" ? "#F5F6F8" : "#0B0D12");
+  const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute("content", settings.theme === "light" ? "#F1F2F4" : "#0E0F12");
   r.classList.toggle("still", settings.motion === false);
 }
 let actx = null;
@@ -1182,9 +1246,15 @@ function pool(){
 /* ================= routing ================= */
 let current = "home", lastViewKey = "", session = null;
 const TOP_TABS = ["home","prof","practice","me"];
-function go(v){ if (v !== "voice" && call) stopCall(false); current = v; if (v !== "play") game = null; render(); window.scrollTo({top:0, behavior: motionOK() ? "smooth" : "auto"}); }
-document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>{ buzz(); if (TOP_TABS.includes(b.dataset.tab)) session = null; go(b.dataset.tab); }));
-$("#back").addEventListener("click",()=>go(session ? "home" : "practice"));
+let prevTop = "practice";
+function go(v){ if (v !== "voice" && call) stopCall(false); if (TOP_TABS.includes(current) && !TOP_TABS.includes(v)) prevTop = current; current = v; if (v !== "play") game = null; document.body.classList.remove("typing"); render(); if (!$("#view").classList.contains("chatview")) window.scrollTo({top:0, behavior:"auto"}); }
+document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>{ buzz();
+  if (b.dataset.tab === current){ window.scrollTo({top:0, behavior: motionOK() ? "smooth" : "auto"}); return; }
+  if (TOP_TABS.includes(b.dataset.tab)) session = null; go(b.dataset.tab); }));
+/* keyboard open: hide the tab bar so the input and the messages keep the space */
+document.addEventListener("focusin", e=>{ if (e.target.matches("textarea, input[type=text], input[type=password]")) document.body.classList.add("typing"); });
+document.addEventListener("focusout", ()=>setTimeout(()=>{ const a = document.activeElement; if (!a || !a.matches || !a.matches("textarea, input[type=text], input[type=password]")) document.body.classList.remove("typing"); }, 50));
+$("#back").addEventListener("click",()=>go(session ? "home" : (prevTop && prevTop !== current ? prevTop : "practice")));
 /* guided session: the app decides the order, the learner just presses "Suivant" */
 function sessionPlan(kind){
   if (kind === "express") return P().cards.length ? ["review","shadow"] : ["words","shadow"];
@@ -1204,7 +1274,8 @@ function sessionBar(){
   return h("div",{class:"sessbar"},
     h("div",{class:"grow"}, h("span",{class:"small", style:"font-weight:700"}, (session.kind==="express" ? "Express · " : "Séance · ")+"étape "+(i+1)+" / "+plan.length),
       h("div",{class:"dots"}, ...plan.map((id,k)=>h("i",{class: t.done[id] || k===i ? "on" : ""})))),
-    h("button",{class:"btn sm", onclick:()=>{ if (next) go(next); else { session = null; go("home"); if (Object.values(t.done).filter(Boolean).length >= 2) { toast("Séance terminée, bravo !"); confetti(); } } }}, next ? (nextDef.t.split(" ")[0]+" →") : "Terminer ✓"));
+    h("button",{class:"btn sm", onclick:()=>{ if (current === "words" && !t.done.words && t.words){ const n = addCards(t.words); markDone("words"); if (n) toast(n+" mots ajoutés à tes révisions"); }
+      if (next) go(next); else { session = null; go("home"); if (Object.values(t.done).filter(Boolean).length >= 2) { toast("Séance terminée, bravo !"); confetti(); } } }}, next ? (nextDef.t.split(" ")[0]+" →") : "Terminer ✓"));
 }
 function paintHeader(){
   const p = P();
@@ -1217,7 +1288,7 @@ function paintHeader(){
 }
 function render(){
   ensureToday(); paintHeader();
-  const v = $("#view"); v.replaceChildren(); v.classList.remove("enter");
+  const v = $("#view"); v.replaceChildren(); v.classList.remove("enter","chatview");
   const key = current + "|" + (current==="talk" ? talkMode : current==="me" ? meTab : current==="play" ? (game ? game.type : "") : "");
   if (key !== lastViewKey){ void v.offsetWidth; v.classList.add("enter"); lastViewKey = key; }
   ({home:viewHome, prof:viewProf, practice:viewPractice, voice:viewVoice, tips:viewTips, words:viewWords, review:viewReview, shadow:viewShadow, talk:viewTalk, challenge:viewChallenge, play:viewPlay, me:viewMe}[current] || viewHome)(v);
@@ -1365,7 +1436,7 @@ function viewTips(v){
     if (!items.length) list.append(h("p",{class:"muted"},"Aucune astuce trouvée."));
   };
   q.addEventListener("input", fill); fill();
-  v.append(q, chips, list);
+  v.append(h("div",{class:"stickybar"}, q, chips), list);
 }
 function tipOfDayCard(){
   const t = tipOfDay(), cat = TIP_CATS.find(c=>c[0]===t[0]), [en, fr] = splitEx(t[3][0]);
@@ -1462,22 +1533,26 @@ const PROF_QUICK = [
 ];
 function viewProf(v){
   const p = P(); p.prof = p.prof || [];
-  v.append(h("section",{class:"hello"}, h("span",{class:"eyebrow"},"Ton enseignant personnel"), h("h1",null,"Prof"),
-    h("p",{class:"muted"},"Il voit ta progression, tes mots et tes erreurs. Il te parle en anglais et t'explique en français quand tu bloques.")));
+  v.classList.add("chatview");
+  const call = groqKey() ? h("button",{class:"pillbtn solid", onclick:()=>{ voiceTopic = "prof"; go("voice"); }}, icon("wave"), "Appel") : null;
+  const fresh = p.prof.length ? h("button",{class:"pillbtn", "aria-label":"Nouvelle discussion", onclick:()=>{ p.prof = []; save(); render(); }}, icon("plus"), "Nouveau") : null;
+  v.append(h("div",{class:"titlebar"}, h("h1",null,"Prof"), fresh, call));
   if (!aiReady()){ v.append(aiUnavailable()); return; }
-  if (groqKey()) v.append(h("button",{class:"btn block", onclick:()=>{ voiceTopic = "prof"; go("voice"); }}, icon("mic"), "Parler avec le prof à voix haute"));
   const box = h("div",{class:"chat", id:"profChat"});
-  if (!p.prof.length) box.append(h("div",{class:"msg bot glass prof"}, ...mdLite("Hi! I'm your teacher. I can see your progress in the app, so ask me anything: a word, a grammar point, an email, or what to work on next.\n\n*(Je parle surtout anglais pour que tu progresses, mais si tu ne comprends pas, écris en français ou appuie sur « Explique en français ».)*")));
+  const quickBtns = PROF_QUICK.map(([lab,q])=>h("button",{onclick:()=>askProf(q, lab)}, lab));
+  if (!p.prof.length){
+    box.append(h("div",{class:"card glass welcome"},
+      h("div",{class:"row", style:"flex-wrap:nowrap"}, h("span",{class:"tile"}, icon("prof")), h("div",null, h("b",null,"Ton enseignant personnel"), h("p",{class:"small muted"},"Il voit tes mots, tes erreurs et tes scores."))),
+      h("p",null,"Pose-lui n'importe quelle question : un mot, une règle, un email, ou quoi travailler ensuite. Il parle anglais, et t'explique en français quand tu bloques."),
+      h("p",{class:"small muted"},"Pour lui parler à voix haute, touche « Appel » en haut, ou le bouton rond en bas quand le champ est vide."),
+      h("div",{class:"quick"}, ...quickBtns)));
+  }
   p.prof.forEach(m=>box.append(m.role === "user" ? h("div",{class:"msg me"}, m.content) : h("div",{class:"msg bot glass prof"}, ...mdLite(m.content))));
   if (profBusy) box.append(h("div",{class:"msg bot glass"}, thinking("Le prof réfléchit…")));
   v.append(box);
-  const quick = h("div",{class:"quick"}, ...PROF_QUICK.map(([lab,q])=>h("button",{onclick:()=>askProf(q, lab)}, lab)));
-  const ta = h("textarea",{id:"profInput", placeholder:"Pose ta question (anglais ou français)…", rows:"1"});
-  const send = h("button",{class:"send", "aria-label":"Envoyer", onclick:()=>{ const q = ta.value.trim(); if (q){ ta.value = ""; askProf(q); } }}, icon("send"));
-  ta.addEventListener("keydown", e=>{ if(e.key==="Enter" && !e.shiftKey && matchMedia("(hover:hover)").matches){ e.preventDefault(); send.click(); } });
-  v.append(quick, h("div",{class:"composer glass"}, ta, micFor(ta, {onText: ()=>send.click()}), send));
-  if (p.prof.length) v.append(h("button",{class:"btn ghost sm", style:"align-self:center", onclick:()=>{ p.prof = []; save(); render(); }}, "Nouvelle discussion"));
-  setTimeout(()=>{ const last = box.lastElementChild; if (last && p.prof.length) last.scrollIntoView({block:"nearest", behavior: motionOK() ? "smooth" : "auto"}); }, 60);
+  const chips = p.prof.length ? h("div",{class:"quick"}, ...PROF_QUICK.map(([lab,q])=>h("button",{onclick:()=>askProf(q, lab)}, lab))) : null;
+  v.append(chatDock({id:"profInput", placeholder:"Pose ta question…", onSend: q=>askProf(q), onCall: groqKey() ? ()=>{ voiceTopic = "prof"; go("voice"); } : null, chips}));
+  scrollToEnd(p.prof.length > 1);
 }
 async function askProf(q, label){
   const p = P(); p.prof = p.prof || [];
@@ -1905,16 +1980,31 @@ function diffView(target, typed){
 /* ================= TALK (conversation + tools) ================= */
 let talkMode = "chat", chatCtl = null, chatBusy = false;
 function viewTalk(v){
-  v.append(h("section",{class:"hello"}, h("span",{class:"eyebrow"},"Étape 4 · expression"), h("h1",null,"Parler")));
+  v.append(h("div",{class:"titlebar"}, h("h1",null,"Parler")));
   const seg = h("div",{class:"seg glass", role:"group"});
   [["chat","Conversation"],["say","Comment dire ?"],["mail","Email pro"]].forEach(([id,lab])=>seg.append(h("button",{"aria-pressed":String(talkMode===id), onclick:()=>{ talkMode=id; render(); }}, lab)));
   v.append(seg);
   if (!aiReady()){ v.append(aiUnavailable()); return; }
   const onGroq = groqKey() && settings.aiProvider !== "device";
-  v.append(h("p",{class:"small muted", style:"margin:0"}, onGroq ? "IA : Groq (en ligne) · l'IA de l'iPhone prend le relais sans réseau" : "IA : iPhone (hors ligne), moins précise. ",
-    onGroq ? null : h("button",{class:"btn ghost sm", onclick:()=>{ meTab="settings"; go("me"); }}, groqKey() ? "Repasser sur Groq" : "Ajouter une clé Groq gratuite")));
+  if (!onGroq) v.append(h("div",{class:"note small"}, "IA de l'iPhone (hors ligne), moins précise. ",
+    h("button",{class:"btn ghost sm", onclick:()=>{ meTab="settings"; go("me"); }}, groqKey() ? "Repasser sur Groq" : "Ajouter une clé Groq gratuite")));
   ({chat:viewChat, say:viewSay, mail:viewMail})[talkMode](v);
 }
+/* chat input dock: always at the bottom; the round button is "call" when empty and "send" when there is text */
+function chatDock({id, placeholder, onSend, onCall, chips}){
+  const ta = h("textarea",{id, placeholder, rows:"1", enterkeyhint:"send"});
+  const btn = h("button",{class:"send"});
+  const paint = ()=>{ const empty = !ta.value.trim(), call = empty && onCall;
+    btn.className = "send" + (call ? " voicecall" : ""); btn.setAttribute("aria-label", call ? "Appel vocal" : "Envoyer"); btn.replaceChildren(icon(call ? "wave" : "send")); };
+  const grow = ()=>{ ta.style.height = "auto"; ta.style.height = Math.min(ta.scrollHeight, 140) + "px"; };
+  btn.addEventListener("click", ()=>{ const q = ta.value.trim(); if (q){ ta.value = ""; grow(); paint(); onSend(q); } else if (onCall){ buzz(); onCall(); } else ta.focus(); });
+  ta.addEventListener("input", ()=>{ grow(); paint(); });
+  ta.addEventListener("keydown", e=>{ if (e.key==="Enter" && !e.shiftKey && matchMedia("(hover:hover)").matches){ e.preventDefault(); btn.click(); } });
+  paint();
+  const mic = micFor(ta, {onText: ()=>{ grow(); paint(); }});
+  return h("div",{class:"dock"}, chips || null, h("div",{class:"composer glass"}, ta, mic, btn));
+}
+function scrollToEnd(smooth){ requestAnimationFrame(()=>window.scrollTo({top: document.documentElement.scrollHeight, behavior: smooth && motionOK() ? "smooth" : "auto"})); }
 function viewChat(v){
   const p = P(), t = ensureToday(), L = LANGS[settings.lang];
   if (!p.chat) p.chat = {scenario:null, turns:[], view:[]};
@@ -1923,9 +2013,9 @@ function viewChat(v){
   SCENARIOS.forEach(s=>sc.append(h("button",{"aria-pressed":String(ch.scenario===s.id), onclick:()=>startChat(s.id)}, s.fr)));
   v.append(sc);
   if (!ch.scenario){ if (groqKey()) v.append(h("button",{class:"btn alt block", onclick:()=>{ voiceTopic = "prof"; go("voice"); }}, icon("mic"), "Ou parle à voix haute avec le prof")); v.append(h("div",{class:"card glass"}, h("h3",null,"Choisis une situation"), h("p",{class:"muted"},"Ton partenaire IA joue le rôle, te répond à voix haute, et corrige chacune de tes phrases avec la version d'un natif. Le français est accepté si tu bloques."))); return; }
-  if (groqKey()) v.append(h("button",{class:"btn alt block", onclick:()=>{ voiceTopic = ch.scenario; go("voice"); }}, icon("mic"), "Passer en appel vocal (on parle à voix haute)"));
+  v.classList.add("chatview");
   v.append(h("div",{class:"row between small muted", style:"font-weight:700"}, h("span",null, "Échanges : "+Math.min(t.talk,talkTarget())+" / "+talkTarget()),
-    h("button",{class:"btn glassy sm", onclick:()=>startChat(ch.scenario)},"Recommencer")));
+    h("div",{class:"row"}, h("button",{class:"pillbtn", onclick:()=>startChat(ch.scenario)}, icon("plus"), "Recommencer"))));
   const box = h("div",{class:"chat", id:"chat"});
   ch.view.forEach((m,i)=>{ const el = msgEl(m); if (i >= (ch.seen||0)) el.classList.add("pop"); box.append(el); });
   ch.seen = ch.view.length;
@@ -1934,11 +2024,8 @@ function viewChat(v){
   else if (!ch.view.length || ch.view[ch.view.length-1].role === "me")
     box.append(h("button",{class:"btn sm", onclick:retryChat}, "Réessayer"));
   v.append(box);
-  const ta = h("textarea",{id:"chatInput", placeholder:"Réponds en "+L.fr.toLowerCase()+"…", rows:"1"});
-  const send = h("button",{class:"send", "aria-label":"Envoyer", onclick:()=>sendChat(ta)}, icon("send"));
-  ta.addEventListener("keydown", e=>{ if(e.key==="Enter" && !e.shiftKey && matchMedia("(hover:hover)").matches){ e.preventDefault(); send.click(); } });
-  v.append(h("div",{class:"composer glass"}, ta, micFor(ta, {onText: ()=>send.click()}), send), DICT_HINT());
-  setTimeout(()=>{ const last = box.lastElementChild; if(last) last.scrollIntoView({block:"nearest", behavior: motionOK() ? "smooth" : "auto"}); }, 60);
+  v.append(chatDock({id:"chatInput", placeholder:"Réponds en "+L.fr.toLowerCase()+"…", onSend: text=>sendChat(text), onCall: groqKey() ? ()=>{ voiceTopic = ch.scenario; go("voice"); } : null}));
+  scrollToEnd(ch.view.length > 1);
 }
 function msgEl(m){
   if (m.role==="me") return h("div",{class:"msg me"}, m.text);
@@ -1992,11 +2079,11 @@ function retryChat(){
   turns.push({role:"user", content: ch.view[ch.view.length-1].text});
   ch.pending = true; render(); askChat(turns);
 }
-async function sendChat(ta){
-  const text = ta.value.trim(); if (!text) return;
+async function sendChat(input){
+  const text = String(input||"").trim(); if (!text) return;
   const ch = P().chat, t = ensureToday();
   if (ch.pending) return;
-  ch.view.push({role:"me", text}); ch.pending = true; ta.value = ""; buzz();
+  ch.view.push({role:"me", text}); ch.pending = true; buzz();
   t.talk = (t.talk||0)+1; bump("chats"); addXP(5);
   if (t.talk >= talkTarget()) markDone("talk");
   save(); render();
