@@ -18,6 +18,8 @@ Un coach de langue quotidien pensé pour l'iPhone : 20 minutes par jour pour dev
 
 **Mode vocal** : un vrai appel avec le prof. Tu parles, l'appli détecte ta pause, transcrit (Whisper), et le prof répond à voix haute avec une voix naturelle (Orpheus, via Groq). Il corrige tes erreurs à l'écran et t'explique en français si tu bloques.
 
+**Astuces de francophone** : 125 règles et raccourcis (le circonflexe = un s caché, é- = s-, g = w, la logique des particules up/out/off, faux amis, -ed, pluriels…), avec exemples audio, recherche et suivi de ce que tu connais. Le prof peut approfondir ou te tester sur chacune.
+
 **Shadowing guidé** : écoute lente, puis 3 répétitions en même temps que la voix, puis enregistrement noté.
 
 En plus : 4 mini-jeux (quiz éclair, phrase à trous, paires, écoute), XP et niveaux, 12 badges, calendrier d'activité, carnet de mots et d'erreurs, outil « Comment dire ? », correcteur d'email pro, thème clair/sombre.

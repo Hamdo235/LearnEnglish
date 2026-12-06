@@ -310,13 +310,112 @@ label.f,.f{display:flex;flex-direction:column;gap:7px;font-weight:600;font-size:
 .switch input::after{content:"";position:absolute;top:2px;left:2px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.25);transition:transform .25s var(--ease)}
 .switch input:checked{background:var(--good)}
 .switch input:checked::after{transform:translateX(20px)}
+/* ================= LIQUID GLASS LAYER ================= */
+/* A cool-toned aurora (indigo, violet, blue) moves slowly behind translucent glass panels with a bright rim. */
+:root{
+  --g-fill:rgba(255,255,255,.075); --g-fill-2:rgba(255,255,255,.03); --g-hi:rgba(255,255,255,.14);
+  --g-rim-a:rgba(255,255,255,.42); --g-rim-b:rgba(255,255,255,.05); --g-rim-c:rgba(255,255,255,.20);
+  --g-shadow:0 18px 44px -20px rgba(0,0,0,.75); --g-blur:blur(28px) saturate(175%);
+  --au-1:#5B6CFF; --au-2:#8B5CF6; --au-3:#2F7BFF; --au-4:#1FB5C9; --au-op:.42;
+  --surface-2:rgba(255,255,255,.07); --surface-3:rgba(255,255,255,.11);
+}
+:root[data-theme="light"]{
+  --g-fill:rgba(255,255,255,.62); --g-fill-2:rgba(255,255,255,.38); --g-hi:rgba(255,255,255,.85);
+  --g-rim-a:rgba(255,255,255,.95); --g-rim-b:rgba(255,255,255,.25); --g-rim-c:rgba(255,255,255,.7);
+  --g-shadow:0 18px 40px -22px rgba(40,50,120,.35); --au-op:.30;
+  --surface-2:rgba(18,21,28,.05); --surface-3:rgba(18,21,28,.09);
+}
+.aurora{display:block;position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none}
+.aurora i{position:absolute;border-radius:50%;filter:blur(80px);opacity:var(--au-op);will-change:transform}
+.aurora .b1{width:70vmax;height:70vmax;background:var(--au-1);top:-30vmax;left:-25vmax;animation:drift1 26s ease-in-out infinite alternate}
+.aurora .b2{width:60vmax;height:60vmax;background:var(--au-2);top:-12vmax;right:-30vmax;animation:drift2 30s ease-in-out infinite alternate}
+.aurora .b3{width:65vmax;height:65vmax;background:var(--au-3);bottom:-32vmax;left:-15vmax;animation:drift3 34s ease-in-out infinite alternate}
+.aurora .b4{width:40vmax;height:40vmax;background:var(--au-4);bottom:-10vmax;right:-14vmax;opacity:calc(var(--au-op)*.55);animation:drift1 38s ease-in-out infinite alternate-reverse}
+.aurora .b5{width:30vmax;height:30vmax;background:var(--au-2);top:42%;left:35%;opacity:calc(var(--au-op)*.45);animation:drift2 32s ease-in-out infinite alternate-reverse}
+@keyframes drift1{to{transform:translate(12vmax,9vmax) scale(1.12)}}
+@keyframes drift2{to{transform:translate(-11vmax,12vmax) scale(.92)}}
+@keyframes drift3{to{transform:translate(9vmax,-11vmax) scale(1.08)}}
+
+.glass,.tabs,.face,.toast,.sessbar{background:linear-gradient(155deg,var(--g-hi),var(--g-fill) 38%,var(--g-fill-2) 70%,var(--g-fill));-webkit-backdrop-filter:var(--g-blur);backdrop-filter:var(--g-blur);border:0;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),inset 0 0 24px rgba(255,255,255,.025),var(--g-shadow)}
+.glass{isolation:isolate}
+.glass::after,.tabs::after,.face::after,.sessbar::after,.btn.glassy::after,.btn::after,.scen button::after,.quick button::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;background:linear-gradient(140deg,var(--g-rim-a),var(--g-rim-b) 32%,var(--g-rim-b) 62%,var(--g-rim-c));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);pointer-events:none}
+.glass::before{content:"";position:absolute;inset:0;border-radius:inherit;background:radial-gradient(120% 70% at 12% -10%,rgba(255,255,255,.16),transparent 50%);pointer-events:none;z-index:-1}
+
+/* header: floating glass pill */
+.top{background:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+.top .bar{padding:7px 8px 7px 9px;border-radius:22px}
+.chip{background:rgba(255,255,255,.08)}
+.chip.fire{background:var(--warn-soft)}
+
+/* tab bar: floating glass with a sliding lens */
+.tabs{left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));bottom:calc(10px + env(safe-area-inset-bottom,0px));max-width:520px;margin:0 auto;padding:6px;border-radius:30px;position:fixed;border-top:0}
+.tabs .in{max-width:none}
+.tabs .pill{display:block;position:absolute;top:0;bottom:0;left:0;width:25%;padding:0;border-radius:24px;background:linear-gradient(160deg,rgba(255,255,255,.20),rgba(255,255,255,.06));box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 6px 16px -8px rgba(0,0,0,.5);transform:translateX(calc(var(--i,0)*100%));transition:transform .5s cubic-bezier(.3,1.35,.5,1)}
+:root[data-theme="light"] .tabs .pill{background:linear-gradient(160deg,rgba(255,255,255,.95),rgba(255,255,255,.6))}
+.tab{padding:8px 2px 6px}
+.tab[aria-current="page"] svg{transform:scale(1.1)}
+.tab svg{transition:transform .35s var(--ease)}
+main .wrap{padding-bottom:calc(118px + env(safe-area-inset-bottom,0px))}
+.sessbar{bottom:calc(90px + env(safe-area-inset-bottom,0px));border:0}
+.toast{bottom:calc(100px + env(safe-area-inset-bottom,0px));border:0}
+
+/* buttons: glossy accent, glass secondary */
+.btn{background:linear-gradient(180deg,#7A89FF,var(--accent) 55%,#4A59E6);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 -2px 6px rgba(0,0,0,.15),0 12px 26px -12px color-mix(in srgb,var(--accent) 85%,transparent)}
+.btn::after{--g-rim-a:rgba(255,255,255,.55);--g-rim-b:rgba(255,255,255,0);--g-rim-c:rgba(255,255,255,.15)}
+.btn.alt,.btn.ghost,.btn.glassy{background:linear-gradient(160deg,rgba(255,255,255,.14),rgba(255,255,255,.05));color:var(--ink);border:0;box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 8px 20px -14px rgba(0,0,0,.6);-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%)}
+:root[data-theme="light"] .btn.alt,:root[data-theme="light"] .btn.ghost,:root[data-theme="light"] .btn.glassy{background:linear-gradient(160deg,rgba(255,255,255,.9),rgba(255,255,255,.55))}
+.btn.green{background:linear-gradient(160deg,color-mix(in srgb,var(--good) 30%,transparent),color-mix(in srgb,var(--good) 14%,transparent));color:var(--good)}
+.btn.hang{background:linear-gradient(180deg,#FF8383,var(--bad) 60%,#E04848);color:#fff}
+.icon-btn{background:linear-gradient(160deg,rgba(255,255,255,.14),rgba(255,255,255,.05));box-shadow:inset 0 1px 0 rgba(255,255,255,.22)}
+.send,.icon-btn.on{background:linear-gradient(180deg,#7A89FF,var(--accent) 60%,#4A59E6);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 10px 20px -10px var(--accent)}
+
+/* inputs, segmented controls, chips */
+textarea,input[type=text],input[type=password],input[type=time],select{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);box-shadow:inset 0 2px 8px -6px rgba(0,0,0,.6);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+:root[data-theme="light"] textarea,:root[data-theme="light"] input[type=text],:root[data-theme="light"] input[type=password],:root[data-theme="light"] input[type=time],:root[data-theme="light"] select{background:rgba(255,255,255,.7);border-color:rgba(18,21,28,.1)}
+.composer textarea{background:transparent;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+.seg{background:linear-gradient(155deg,var(--g-hi),var(--g-fill) 45%,var(--g-fill-2))}
+.seg button[aria-pressed="true"]{background:linear-gradient(160deg,rgba(255,255,255,.22),rgba(255,255,255,.08));color:var(--ink);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 6px 14px -8px rgba(0,0,0,.5)}
+:root[data-theme="light"] .seg button[aria-pressed="true"]{background:#fff}
+.scen button,.quick button{position:relative;background:linear-gradient(160deg,rgba(255,255,255,.12),rgba(255,255,255,.04));border:0;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+.scen button[aria-pressed="true"]{background:linear-gradient(160deg,color-mix(in srgb,var(--accent) 55%,transparent),color-mix(in srgb,var(--accent) 25%,transparent));color:#fff}
+.choice{background:linear-gradient(160deg,rgba(255,255,255,.10),rgba(255,255,255,.035));border:1px solid rgba(255,255,255,.12);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+.note,.opt{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08)}
+.tile{background:linear-gradient(150deg,color-mix(in srgb,var(--accent) 38%,transparent),color-mix(in srgb,var(--accent) 12%,transparent));box-shadow:inset 0 1px 0 rgba(255,255,255,.3)}
+.tile svg{stroke:#fff}
+:root[data-theme="light"] .tile svg{stroke:var(--accent-text)}
+.hero{background:linear-gradient(155deg,color-mix(in srgb,var(--accent) 34%,rgba(255,255,255,.12)),var(--g-fill) 55%,color-mix(in srgb,var(--au-2) 14%,transparent))}
+.lvlbadge{background:linear-gradient(150deg,color-mix(in srgb,var(--accent) 45%,transparent),color-mix(in srgb,var(--au-2) 25%,transparent));color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+.xpbar>span,.progress>span,.dots i.on{background:linear-gradient(90deg,var(--au-3),var(--accent),var(--au-2))}
+.msg.me,.scen button[aria-pressed="true"]{box-shadow:inset 0 1px 0 rgba(255,255,255,.3)}
+.msg.me{background:linear-gradient(160deg,#7A89FF,var(--accent) 60%,#5546E0)}
+.face{border:0}
+.grade{background:linear-gradient(160deg,rgba(255,255,255,.12),rgba(255,255,255,.04));border:1px solid rgba(255,255,255,.1)}
+
+/* tips */
+.tipcard{padding:0;overflow:hidden}
+.tipcard summary{list-style:none;display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;padding:14px 16px;cursor:pointer}
+.tipcard summary::-webkit-details-marker{display:none}
+.tipcard summary b{font-weight:700;line-height:1.3}
+.tipcard summary .chev{width:18px;height:18px;stroke:var(--muted);fill:none;stroke-width:2;transition:transform .25s var(--ease)}
+.tipcard[open] summary .chev{transform:rotate(180deg)}
+.tipcard .body{padding:0 16px 16px;display:flex;flex-direction:column;gap:10px}
+.tipcard.known summary b{color:var(--muted)}
+.exs{display:flex;flex-direction:column;gap:6px}
+.ex1{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.05)}
+.ex1 b{font-weight:700} .ex1 span{display:block;font-size:.84rem;color:var(--muted)}
+.ex1 .icon-btn{width:32px;height:32px}
+.memo{padding:10px 12px;border-radius:12px;background:linear-gradient(150deg,color-mix(in srgb,var(--warn) 22%,transparent),color-mix(in srgb,var(--warn) 6%,transparent));color:var(--ink);font-weight:600;font-size:.9rem}
+.memo::before{content:"💡 "}
+.quick button{position:relative}
+.bar:has(#back:not([hidden])) .brand span{display:none}
+
 </style>
 
 </head>
 <body>
 <div class="aurora" aria-hidden="true"><i class="b1"></i><i class="b2"></i><i class="b3"></i><i class="b4"></i><i class="b5"></i></div>
 
-<header class="top"><div class="wrap"><div class="bar">
+<header class="top"><div class="wrap"><div class="bar glass">
   <button class="back" id="back" hidden>‹ Retour</button>
   <div class="brand"><img class="logo" src="apple-touch-icon.png" alt=""><span>Hamdo<b style="color:var(--accent-text)">Learn</b></span></div>
   <span class="chip" id="lvlChip">Niv. 1</span>
@@ -326,6 +425,7 @@ label.f,.f{display:flex;flex-direction:column;gap:7px;font-weight:600;font-size:
 <main><div class="wrap" id="view"></div></main>
 
 <nav class="tabs" aria-label="Navigation"><div class="in" id="tabsIn">
+  <span class="pill" aria-hidden="true"></span>
   <button class="tab" data-tab="home"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Aujourd'hui</button>
   <button class="tab" data-tab="prof"><svg viewBox="0 0 24 24"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c0 1.5 2.7 3 6 3s6-1.5 6-3v-5"/></svg>Prof</button>
   <button class="tab" data-tab="practice"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>Pratique</button>
@@ -460,6 +560,156 @@ const BADGES = [
   {id:"poly",em:"🌍",t:"Polyglotte",test:()=>Object.keys(LANGS).filter(k=>{ const q = progress[k] || lsGet("fc:p:"+k); return q && q.cards && q.cards.length; }).length>=2},
 ];
 
+/* ================= ASTUCES: tips for French speakers ================= */
+/* [category, title, rule (FR), examples "English | français", memo] */
+const TIP_CATS = [
+  ["fr","Le français t'aide","Ton super-pouvoir : des milliers de mots anglais sont du français déguisé."],
+  ["pv","Phrasal verbs","La logique cachée de up, out, off, down, on, over, back…"],
+  ["gram","Pièges de grammaire","Les erreurs typiques des francophones, et comment les éviter."],
+  ["trad","Traduire sans piège","Les mots français qui ont plusieurs traductions."],
+  ["faux","Faux amis","Ils ressemblent au français, mais ne veulent pas dire la même chose."],
+  ["pron","Prononciation","Les sons et le rythme qui trahissent l'accent français."],
+  ["ortho","Orthographe","Pluriels, -ing, -ed : les règles simples qui marchent."],
+  ["work","Au travail","Emails, réunions, appels : les formules qui font pro."],
+  ["meth","Méthode","Comment apprendre plus vite, avec moins d'effort."],
+];
+const TIPS_DB = [
+// ---------- Le français t'aide ----------
+["fr","Accent circonflexe = un S caché","En français, l'accent circonflexe remplace souvent un ancien « s ». L'anglais, lui, a gardé le s. Mot inconnu avec ^ ? Remets le s et tu trouves souvent l'anglais.",["forest | forêt","hospital | hôpital","coast | côte","feast | fête","beast | bête","cost | coûter","castle | château","island (isle) | île","master | maître","paste | pâte"],"Chapeau ^ = le S s'est envolé."],
+["fr","É- au début = S- en anglais","Beaucoup de mots français qui commencent par é- (ancien « es- ») commencent par s- en anglais.",["school | école","state | état","student | étudiant","spice | épice","sponge | éponge","strange | étrange","screen | écran","spouse | époux, épouse","stable | étable","squirrel | écureuil"],"Enlève le é, mets un s : école → s-chool."],
+["fr","G- français = W- anglais","Des mots d'origine germanique ont gardé le W en anglais, alors que le français l'a transformé en G (ou GU).",["war | guerre","wasp | guêpe","waffle | gaufre","William | Guillaume","Wales | pays de Galles","warranty | garantie","waste | gâcher, gaspiller","wardrobe | garde-robe"],"Guerre → War : G devient W."],
+["fr","-eux = -ous","Les adjectifs en -eux deviennent souvent -ous.",["dangerous | dangereux","serious | sérieux","curious | curieux","famous | fameux, célèbre","nervous | nerveux","delicious | délicieux","generous | généreux"],"Attention : « nervous » = stressé, pas énervé."],
+["fr","-té = -ty","Les noms en -té deviennent -ty. Des centaines de mots gratuits !",["quality | qualité","security | sécurité","city | cité, ville","opportunity | opportunité","responsibility | responsabilité","university | université","capacity | capacité"],"-TÉ → -TY"],
+["fr","-ment (adverbe) = -ly","Les adverbes en -ment se terminent par -ly en anglais.",["exactly | exactement","rapidly | rapidement","completely | complètement","finally | finalement","generally | généralement","probably | probablement"],"Attention : les noms en -ment restent -ment (development, management)."],
+["fr","-ique = -ic ou -ical","Les mots en -ique deviennent -ic (nom ou adjectif) ou -ical (adjectif).",["public | public","specific | spécifique","electric | électrique","technical | technique","political | politique","economic / economical | économique"],"economic = lié à l'économie ; economical = qui fait des économies."],
+["fr","-iser = -ize, -ifier = -ify","Les verbes en -iser donnent -ize (-ise en anglais britannique), ceux en -ifier donnent -ify.",["organize | organiser","prioritize | prioriser","realize | se rendre compte (attention !)","simplify | simplifier","clarify | clarifier","justify | justifier"],"organiser → organize : change juste la fin."],
+["fr","-er (verbe) = -ate","Beaucoup de verbes français en -er correspondent à des verbes anglais en -ate.",["create | créer","negotiate | négocier","communicate | communiquer","calculate | calculer","evaluate | évaluer","estimate | estimer"],"négocier → negoti-ATE"],
+["fr","-aire / -oire = -ary / -ory","Les mots en -aire deviennent souvent -ary, ceux en -oire deviennent -ory.",["salary | salaire","necessary | nécessaire","ordinary | ordinaire","history | histoire","memory | mémoire","territory | territoire"],"salaire → salARY"],
+["fr","-eur = -or ou -er","Les noms en -eur se terminent souvent par -or ou -er.",["director | directeur","error | erreur","color (US) / colour (UK) | couleur","manager | manager, gestionnaire","engineer | ingénieur"],"Moteur → motor, acteur → actor."],
+["fr","-tion : même mot, autre son","Presque tous les mots en -tion existent en anglais, mais -tion se prononce « chen » (comme dans « shun »).",["information | information","solution | solution","presentation | présentation","situation | situation","question | question (« KWES-tchen »)"],"Écris pareil, dis « -chen »."],
+["fr","Ton super-pouvoir : le mot « latin » est la version formelle","L'anglais a souvent deux mots : un phrasal verb familier (germanique) et un mot latin, proche du français, plus formel. À l'oral, les natifs préfèrent le phrasal verb ; à l'écrit pro, le mot latin passe très bien.",["find out → discover | découvrir","put off → postpone | reporter","go on → continue | continuer","look into → investigate | examiner","set up → establish | établir","call off → cancel | annuler"],"Tu bloques ? Le mot proche du français est presque toujours correct, juste plus formel."],
+["fr","CH- français = CA- anglais (souvent)","Des mots où le français dit « ch » ont gardé un son « k » (souvent écrit ca-) en anglais.",["castle | château","camel | chameau","candle | chandelle","carpenter | charpentier","cabbage | chou (caboche)","cattle | cheptel"],"Pas une règle absolue, mais un bon réflexe pour deviner."],
+// ---------- Phrasal verbs ----------
+["pv","UP = jusqu'au bout, complètement","« Up » ajoute souvent l'idée de finir complètement ou d'augmenter. Ce sont des tendances, pas des règles absolues, mais elles aident énormément à deviner.",["finish up | terminer complètement","eat up | tout manger","fill up | remplir à ras bord","give up | abandonner (tout lâcher)","speed up | accélérer","sum up | résumer"],"UP = « à fond » ou « vers le haut »."],
+["pv","UP = apparaître, surgir","« Up » indique aussi que quelque chose arrive ou se présente.",["show up | se pointer, arriver","come up | survenir (un problème)","come up with | trouver (une idée)","bring up | aborder (un sujet)","pop up | surgir"],"Something came up = un imprévu est arrivé."],
+["pv","OUT = vers l'extérieur, jusqu'à la fin","« Out » = sortir, mais aussi découvrir (faire sortir une info) ou aller jusqu'au bout.",["find out | découvrir","figure out | comprendre, trouver","point out | souligner","carry out | réaliser, mener","run out of | être à court de","work out | trouver une solution ; faire du sport"],"OUT = faire sortir (une info, une solution)."],
+["pv","OFF = séparation, arrêt, départ","« Off » = se détacher : éteindre, annuler, partir, se séparer.",["turn off | éteindre","call off | annuler","take off | décoller ; enlever","set off | partir (en voyage)","log off | se déconnecter","lay off | licencier"],"OFF = ça se détache, ça s'arrête."],
+["pv","DOWN = diminuer, noter, refuser","« Down » = vers le bas : baisser, réduire, mettre par écrit, refuser.",["slow down | ralentir","cut down on | réduire","write down | noter","turn down | refuser ; baisser le son","break down | tomber en panne ; détailler","shut down | fermer, arrêter"],"Turn down an offer = refuser une offre (elle descend)."],
+["pv","ON = continuer, activer","« On » = ça continue, ou ça s'allume.",["go on | continuer","carry on | continuer","keep on | continuer à","move on | passer à autre chose","turn on | allumer","hold on | patienter"],"Hold on a second = attends une seconde."],
+["pv","OVER = revoir, transférer, de nouveau","« Over » = passer par-dessus : examiner, transmettre, recommencer, surmonter.",["go over | passer en revue","look over | jeter un œil","take over | prendre le relais","hand over | transmettre","start over | recommencer à zéro","get over | se remettre de"],"Let's go over the slides = on revoit les slides."],
+["pv","BACK = retour","« Back » = revenir, rendre, répondre.",["call back | rappeler","get back to | revenir vers (quelqu'un)","pay back | rembourser","cut back | réduire les dépenses","push back | repousser ; s'opposer"],"I'll get back to you = je reviens vers toi."],
+["pv","THROUGH = de bout en bout","« Through » = traverser du début à la fin.",["go through | examiner en détail ; traverser (une épreuve)","get through | réussir à joindre ; finir","follow through | aller au bout","think through | bien réfléchir à"],"Let's go through the contract = parcourons le contrat."],
+["pv","Le pronom se met AU MILIEU","Avec un phrasal verb séparable, un pronom (it, them, him…) se met entre le verbe et la particule. Jamais après.",["Turn it off. | Éteins-le. (pas « turn off it »)","Write it down. | Note-le.","Pick me up at 8. | Viens me chercher à 8 h.","Call them back. | Rappelle-les."],"Verbe + PRONOM + particule."],
+["pv","« Up » est parfois juste de l'insistance","Avec certains verbes, « up » ne change presque pas le sens : il insiste sur le côté complet ou rend la phrase plus naturelle à l'oral.",["clean (up) the room | ranger la pièce","finish (up) the report | finir le rapport","hurry up! | dépêche-toi !","Let's wrap up. | Concluons."],"Ne panique pas devant « up » : souvent, le verbe seul te donne déjà le sens."],
+// ---------- Grammaire ----------
+["gram","« I agree », jamais « I am agree »","« Agree » est un verbe, pas un adjectif. Pas besoin de « am ».",["I agree with you. | Je suis d'accord avec toi.","I don't agree. | Je ne suis pas d'accord.","We agreed on the price. | On s'est mis d'accord sur le prix."],"Agree = « être d'accord » en un seul verbe."],
+["gram","Depuis = since (date) ou for (durée)","« Since » + un point de départ (2020, Monday, 9 am). « For » + une durée (3 years, two weeks). Et on utilise le present perfect, pas le présent.",["I have worked here since 2020. | Je travaille ici depuis 2020.","I have worked here for 5 years. | Je travaille ici depuis 5 ans.","She's been waiting for an hour. | Elle attend depuis une heure."],"Jamais « I work here since… » : depuis = HAVE + participe."],
+["gram","Passé composé ≠ present perfect","Si le moment est précis et terminé (yesterday, last week, in 2019, ago), on utilise le prétérit, même si en français on dit « j'ai fait ».",["I sent the email yesterday. | J'ai envoyé l'email hier.","I have already sent it. | Je l'ai déjà envoyé (moment non précisé).","We met two years ago. | On s'est rencontrés il y a deux ans."],"Moment précis = prétérit (sent, went, did)."],
+["gram","Les questions ont besoin de DO","En anglais, on ne pose pas une question avec l'intonation seulement : il faut do / does / did (sauf avec be, can, will…).",["Do you work on Fridays? | Tu travailles le vendredi ?","Does she speak English? | Elle parle anglais ?","Where did you go? | Où es-tu allé ?","What time do you usually start? | Tu commences à quelle heure ?"],"Question = DO + sujet + verbe."],
+["gram","L'adjectif se met AVANT le nom, et ne prend jamais de S","« A red car », pas « a car red ». Et l'adjectif reste invariable au pluriel.",["an important meeting | une réunion importante","different people | des gens différents","new solutions | de nouvelles solutions"],"« differents » n'existe pas : l'adjectif ne s'accorde jamais."],
+["gram","Ne sépare jamais le verbe de son complément","En français on dit « je parle bien anglais ». En anglais, l'adverbe ne se glisse pas entre le verbe et l'objet.",["I speak English well. | Je parle bien anglais. (pas « I speak well English »)","She explained the problem clearly. | Elle a expliqué clairement le problème.","I like coffee a lot. | J'aime beaucoup le café."],"Verbe + objet, puis l'adverbe."],
+["gram","People = pluriel","« People » est déjà un pluriel : « people are », jamais « people is ». Et pas de « peoples » (sauf pour « les peuples »).",["People are friendly here. | Les gens sont sympas ici.","Many people think that… | Beaucoup de gens pensent que…"],"Une personne = a person ; des gens = people."],
+["gram","Les mots indénombrables : jamais de S","Information, advice, feedback, news, equipment, software, furniture, luggage, research, knowledge, progress : pas de pluriel, pas de « a ».",["some information | des informations","a piece of advice | un conseil","Your feedback is useful. | Tes retours sont utiles.","We made good progress. | On a bien progressé."],"Jamais « informations » ni « an advice »."],
+["gram","Explain something TO someone","On n'explique pas « quelqu'un » : on explique quelque chose À quelqu'un. Jamais « explain me ».",["Can you explain it to me? | Tu peux me l'expliquer ?","Let me explain the process to you. | Laisse-moi t'expliquer le processus."],"Explain + chose + TO + personne. Pareil pour describe et suggest."],
+["gram","Les prépositions qui changent","Certains verbes n'ont pas la même préposition qu'en français.",["depend ON | dépendre DE","listen TO | écouter (qqn/qqch)","wait FOR | attendre","ask FOR | demander (quelque chose)","pay FOR | payer (quelque chose)","discuss the plan (sans about) | discuter DU plan","enter the room (sans in) | entrer DANS la pièce"],"It depends ON you, jamais « depends of »."],
+["gram","Look forward to + -ING","Après « look forward to », « be used to » et toute préposition, le verbe prend -ing.",["I look forward to hearing from you. | Dans l'attente de votre réponse.","I'm used to working late. | J'ai l'habitude de travailler tard.","Thanks for helping me. | Merci de m'avoir aidé.","Before leaving, check your email. | Avant de partir, vérifie tes emails."],"Préposition + verbe = verbe en -ING."],
+["gram","Make ou Do ?","MAKE = créer, produire un résultat. DO = faire une activité, une tâche.",["make a decision / a mistake / money / a call | prendre une décision, faire une erreur…","make progress | progresser","do your job / homework / business | faire ton travail…","do me a favor | rends-moi service"],"Make = je fabrique un résultat. Do = j'exécute une tâche."],
+["gram","Say ou Tell ?","TELL est suivi de la personne (tell someone). SAY est suivi de ce qu'on dit (say something).",["He told me the truth. | Il m'a dit la vérité.","He said that he was busy. | Il a dit qu'il était occupé.","Can you tell me where…? | Peux-tu me dire où… ?","Say hello to Anna. | Dis bonjour à Anna."],"TELL + quelqu'un ; SAY + quelque chose."],
+["gram","Pas de WILL après when, if, as soon as","Après when, if, as soon as, before, until, on met le présent, même pour parler du futur.",["I'll call you when I arrive. | Je t'appellerai quand j'arriverai.","If it rains, we'll stay inside. | S'il pleut, on restera à l'intérieur.","As soon as I know, I'll tell you. | Dès que je saurai, je te dirai."],"When / if + PRÉSENT."],
+["gram","Avoir 30 ans = be 30","L'âge se dit avec « be ». Et on n'a pas faim, on « est » faim : be hungry, be cold, be right, be afraid.",["I'm 30 (years old). | J'ai 30 ans.","I'm hungry / thirsty / cold. | J'ai faim / soif / froid.","You're right. | Tu as raison.","I'm afraid of… | J'ai peur de…"],"Avoir + sensation = BE + adjectif."],
+["gram","« The » pour les généralités : non","Pour parler de quelque chose en général, pas d'article en anglais.",["Life is short. | La vie est courte.","I love coffee. | J'adore le café.","Engineers like data. | Les ingénieurs aiment les données.","The coffee in this office is bad. | Le café de ce bureau est mauvais (précis → the)."],"Général = pas de THE. Précis = THE."],
+["gram","A ou An ? C'est le SON qui décide","On choisit « an » devant un son de voyelle, pas une lettre.",["an hour (h muet) | une heure","an MBA (« èm-bi-ei ») | un MBA","a university (« you- ») | une université","a European client (« you- ») | un client européen","an honest answer | une réponse honnête"],"Écoute le premier son, pas la première lettre."],
+["gram","Le génitif 's au lieu de « de »","Pour la possession d'une personne, l'anglais préfère « 's » à « of ».",["my manager's office | le bureau de mon manager","the client's request | la demande du client","the team's results | les résultats de l'équipe","the end of the meeting (objet → of) | la fin de la réunion"],"Personne → 's ; chose → of."],
+["gram","Le présent en -ING pour « en ce moment »","Le présent français a deux traductions : habitude → présent simple ; en ce moment → be + -ing.",["I work in Paris. | Je travaille à Paris (en général).","I'm working on the report. | Je travaille sur le rapport (là, maintenant).","What are you doing? | Qu'est-ce que tu fais (en ce moment) ?"],"Maintenant = BE + -ING."],
+["gram","Majuscules : jours, mois, langues, nationalités","Contrairement au français, l'anglais met une majuscule aux jours, mois, langues, nationalités, et à « I ».",["on Monday | lundi","in January | en janvier","She speaks French. | Elle parle français.","a Chinese company | une entreprise chinoise","I think… | Je pense…"],"Monday, March, French, I : toujours en majuscule."],
+["gram","AT, ON, IN pour le temps","AT pour une heure précise, ON pour un jour ou une date, IN pour un mois, une année, une saison ou une partie de la journée.",["at 3 pm / at noon / at night | à 15 h, à midi, la nuit","on Monday / on June 5th | lundi, le 5 juin","in March / in 2026 / in summer | en mars, en 2026, en été","in the morning | le matin"],"AT = point, ON = jour, IN = période."],
+["gram","Most, pas « the most of »","« La plupart des » = most (sans the ni of), sauf devant un déterminant (most of the / most of my).",["Most people agree. | La plupart des gens sont d'accord.","Most of my colleagues speak English. | La plupart de mes collègues parlent anglais."],"Most people, mais most OF THE people."],
+// ---------- Traduire sans piège ----------
+["trad","« Il y a » : there is OU ago","« Il y a + chose » = there is / there are. « Il y a + durée » = durée + ago (à la fin !).",["There is a problem. | Il y a un problème.","There are three options. | Il y a trois options.","I arrived two years ago. | Je suis arrivé il y a deux ans."],"Il y a 2 ans = 2 years AGO."],
+["trad","« Encore » : again, still, yet ou another","Encore une fois = again. Toujours en cours = still. Pas encore = not yet. Un de plus = another / more.",["Can you say it again? | Tu peux le redire encore ?","I'm still working. | Je travaille encore.","It's not ready yet. | Ce n'est pas encore prêt.","Another coffee? | Encore un café ?"],"Encore = 4 traductions selon le sens."],
+["trad","« Déjà » : already, ever ou yet","Already = déjà (affirmation). Ever = déjà dans une question sur l'expérience. Yet = déjà dans une question « c'est fait ? ».",["I've already done it. | Je l'ai déjà fait.","Have you ever been to London? | Tu es déjà allé à Londres ?","Have you finished yet? | Tu as déjà fini ?"],"Expérience de vie → EVER."],
+["trad","« Venir de » = have just","« Je viens de finir » = I have just finished. Rien à voir avec « come ».",["I've just sent it. | Je viens de l'envoyer.","She has just arrived. | Elle vient d'arriver."],"Venir de = HAVE JUST + participe."],
+["trad","« On » : we, you, they, people ou le passif","Il n'y a pas de « on » en anglais : choisis selon le sens.",["We're leaving at 5. | On part à 5 h.","You never know. | On ne sait jamais.","They say it's expensive. | On dit que c'est cher.","English is spoken here. | On parle anglais ici."],"On (nous) = we ; on (les gens) = people / you."],
+["trad","« Il faut » = need to, have to, must","Il faut que je… = I need to / I have to. Il faut + nom = you need / it takes.",["I have to leave. | Il faut que je parte.","We need to talk. | Il faut qu'on parle.","It takes two hours. | Il faut deux heures."],"Il faut du temps = IT TAKES time."],
+["trad","« Plus… plus » = the more… the more","Pour « plus… plus », l'anglais met « the » devant chaque partie.",["The more you practise, the faster you learn. | Plus tu pratiques, plus tu apprends vite.","The sooner, the better. | Le plus tôt sera le mieux.","more and more | de plus en plus"],"THE more…, THE better."],
+["trad","« Même » : even, same ou -self","Même (adverbe) = even. Le même = the same. Moi-même = myself.",["Even my boss agreed. | Même mon boss était d'accord.","the same problem | le même problème","I did it myself. | Je l'ai fait moi-même."],"Même = 3 mots différents."],
+["trad","« Faire faire » = have / get something done","Quand quelqu'un d'autre le fait pour toi.",["I had my car repaired. | J'ai fait réparer ma voiture.","We need to get the contract checked. | Il faut faire vérifier le contrat."],"HAVE + chose + participe passé."],
+["trad","« Passer un examen » = take an exam","« Pass an exam » veut dire RÉUSSIR un examen !",["I'm taking the exam tomorrow. | Je passe l'examen demain.","I passed! | J'ai réussi !","I failed the test. | J'ai raté le test."],"Pass = réussir. Take = passer."],
+["trad","« Assister à » = attend","« Assist » = aider. Pour être présent à une réunion, on dit « attend ».",["I attended the meeting. | J'ai assisté à la réunion.","Can I assist you? | Puis-je vous aider ?"],"Attend a meeting, assist a person."],
+["trad","« Aussi » : also, too, as… as, so","Aussi (en plus) = also / too. Aussi… que = as… as. Aussi (donc) = so.",["I also speak Spanish. | Je parle aussi espagnol.","Me too! | Moi aussi !","as fast as possible | aussi vite que possible","It was late, so we left. | Il était tard, aussi sommes-nous partis."],"Too à la fin, also avant le verbe."],
+// ---------- Faux amis ----------
+["faux","Actually = en fait","« Actually » ne veut PAS dire actuellement. Actuellement = currently / at the moment.",["Actually, I disagree. | En fait, je ne suis pas d'accord.","I'm currently working on it. | Je travaille actuellement dessus."],"Actuellement → currently."],
+["faux","Eventually = finalement","« Eventually » = à la fin, finalement. Éventuellement = possibly / maybe.",["We eventually found a solution. | On a finalement trouvé une solution.","We could possibly meet on Monday. | On pourrait éventuellement se voir lundi."],"Éventuellement → possibly."],
+["faux","Delay = retard (pas délai)","Un délai (date limite) = a deadline. Un délai (durée) = a timeframe / lead time. A delay = un retard.",["Sorry for the delay. | Désolé pour le retard.","The deadline is Friday. | Le délai est vendredi.","What's the lead time? | Quel est le délai de livraison ?"],"Délai → deadline."],
+["faux","Reunion = retrouvailles","Une réunion de travail = a meeting. « Reunion » = des retrouvailles (famille, anciens élèves).",["I have a meeting at 10. | J'ai une réunion à 10 h.","a family reunion | des retrouvailles familiales"],"Réunion → meeting."],
+["faux","Formation = training","« Formation » en anglais = la forme, la composition. Une formation professionnelle = training / a course.",["I'm doing a training course. | Je suis une formation.","She has an engineering degree. | Elle a une formation d'ingénieur."],"Formation → training."],
+["faux","Library = bibliothèque","Une librairie = a bookshop / bookstore. A library = une bibliothèque.",["I borrowed it from the library. | Je l'ai emprunté à la bibliothèque.","There's a bookshop nearby. | Il y a une librairie à côté."],"Librairie → bookshop."],
+["faux","Sensible = raisonnable","« Sensible » = raisonnable, sensé. Sensible (émotif) = sensitive.",["That's a sensible decision. | C'est une décision raisonnable.","This data is sensitive. | Ces données sont sensibles."],"Sensible → sensitive."],
+["faux","Agenda = ordre du jour","« Agenda » = l'ordre du jour d'une réunion. Ton agenda personnel = calendar / planner / diary (UK).",["What's on the agenda? | Qu'y a-t-il à l'ordre du jour ?","Let me check my calendar. | Je regarde mon agenda."],"Mon agenda → my calendar."],
+["faux","Achieve = réussir, atteindre","« Achieve » = atteindre (un objectif), pas achever. Achever = finish / complete.",["We achieved our targets. | On a atteint nos objectifs.","I finished the report. | J'ai achevé le rapport."],"Achieve a goal = atteindre un objectif."],
+["faux","Demand = exiger","« Demand » est fort et agressif. Demander poliment = ask / request.",["Can I ask you a question? | Je peux te demander quelque chose ?","The client demanded a refund. | Le client a exigé un remboursement."],"Demander → ask."],
+["faux","Resume = reprendre","« Resume » = reprendre (après une pause). Résumer = summarize / sum up. Un CV = a résumé (US) ou CV (UK).",["Let's resume the meeting. | Reprenons la réunion.","Can you summarize it? | Tu peux le résumer ?"],"Résumer → summarize."],
+["faux","Prevent = empêcher","« Prevent » = empêcher, éviter. Prévenir (avertir) = warn / let someone know.",["This prevents errors. | Cela empêche les erreurs.","Let me know if you're late. | Préviens-moi si tu es en retard."],"Prévenir quelqu'un → let them know."],
+["faux","Control = maîtriser","« Control » = maîtriser, diriger. Contrôler (vérifier) = check.",["Can you check the figures? | Tu peux contrôler les chiffres ?","The situation is under control. | La situation est maîtrisée."],"Contrôler → check."],
+["faux","Experience ≠ experiment","Une expérience vécue = an experience. Une expérience scientifique = an experiment.",["I have 10 years of experience. | J'ai 10 ans d'expérience.","We ran an experiment. | On a mené une expérience."],"Labo → experiment."],
+["faux","Issue = problème, sujet","« Issue » = un problème ou un sujet. Une issue (sortie) = an exit / a way out.",["We have an issue with the server. | On a un problème avec le serveur.","Where's the emergency exit? | Où est l'issue de secours ?"],"No issue = pas de problème."],
+["faux","Stage = étape, scène","Un stage = an internship. « Stage » = une étape ou une scène.",["I did an internship at Huawei. | J'ai fait un stage chez Huawei.","at this stage of the project | à ce stade du projet"],"Stage → internship."],
+["faux","Phrase = expression","Une phrase complète = a sentence. « A phrase » = un groupe de mots, une expression.",["Write a full sentence. | Écris une phrase complète.","a useful phrase | une expression utile"],"Phrase → sentence."],
+["faux","Facilities = installations","« Facilities » = les équipements, les locaux. Les facilités (de paiement) = payment options.",["The office has great facilities. | Le bureau a de super installations."],"Facilities = locaux et équipements."],
+["faux","Coin = pièce de monnaie","« Coin » = une pièce. Un coin = a corner.",["a two-euro coin | une pièce de 2 euros","on the corner of the street | au coin de la rue"],"Coin → corner."],
+["faux","Chance = probabilité","« Chance » = possibilité, probabilité. La chance (fortune) = luck.",["There's a chance of rain. | Il y a des chances qu'il pleuve.","Good luck! | Bonne chance !"],"Bonne chance → good LUCK."],
+["faux","Consistent = régulier, cohérent","« Consistent » = constant, cohérent. Consistant (copieux) = substantial / hearty.",["Be consistent: practise every day. | Sois régulier : pratique chaque jour.","a hearty meal | un repas consistant"],"Consistent = régulier."],
+["faux","Rentable = profitable","« Rentable » n'existe pas : on dit profitable ou cost-effective.",["The project is profitable. | Le projet est rentable.","a cost-effective solution | une solution rentable"],"Rentable → profitable."],
+["faux","Sympathetic = compatissant","« Sympathetic » = compatissant. Sympa = nice / friendly.",["My boss is really nice. | Mon boss est vraiment sympa.","She was sympathetic when I was sick. | Elle a été compatissante."],"Sympa → nice."],
+["faux","Location = emplacement","« Location » = lieu, emplacement. Une location (louer) = a rental.",["a great location | un super emplacement","a car rental | une location de voiture"],"Location → rental."],
+["faux","Lecture = conférence, cours","« Lecture » = un cours magistral, une conférence. La lecture = reading.",["I attended a lecture on AI. | J'ai assisté à une conférence sur l'IA.","I love reading. | J'adore la lecture."],"Lecture → reading."],
+["faux","Support = soutenir","« Support » = soutenir, aider. Supporter (endurer) = stand / bear.",["Thanks for your support. | Merci pour ton soutien.","I can't stand the noise. | Je ne supporte pas le bruit."],"Je ne supporte pas → I can't stand."],
+["faux","Realize = se rendre compte","« Realize » = se rendre compte. Réaliser (un projet) = carry out / complete / achieve.",["I realized I was wrong. | Je me suis rendu compte que j'avais tort.","We carried out the tests. | On a réalisé les tests."],"Réaliser un projet → carry out."],
+// ---------- Prononciation ----------
+["pron","Les 3 sons de -ED","-ed se prononce /t/ après un son sourd (p, k, f, s, ch, sh), /d/ après un son sonore, et /ɪd/ (une syllabe en plus) seulement après t ou d.",["worked → « workt » | travaillé","called → « cold » | appelé","needed → « nee-did » | eu besoin","stopped → « stopt » | arrêté","wanted → « won-tid » | voulu"],"On ne dit « -id » qu'après T ou D. Jamais « work-ed »."],
+["pron","Le H se prononce (presque toujours)","En anglais, le h s'entend : un souffle, comme quand tu embues une vitre. Sauf dans quelques mots : hour, honest, honour, heir.",["hotel, house, happy, help | hôtel, maison…","an hour (h muet) | une heure","an honest man | un homme honnête"],"Souffle « haaa » devant le mot."],
+["pron","Le TH : la langue entre les dents","Mets le bout de la langue entre les dents et souffle. Sans voix pour think, three, thanks ; avec voix (ça vibre) pour this, the, that, mother.",["think ≠ sink | penser ≠ couler","three ≠ tree | trois ≠ arbre","this, that, the | ceci, cela, le"],"Si ta langue ne touche pas tes dents, ce n'est pas un TH."],
+["pron","L'accent tonique : UNE syllabe forte","Le français est plat ; l'anglais tape fort sur une syllabe et avale les autres. Si tu te trompes de syllabe, on ne te comprend pas.",["COMfortable (« KUMF-ter-bel ») | confortable","VEGetable (« VEDJ-te-bel ») | légume","INteresting | intéressant","deVELopment | développement","PHOtograph / phoTOgrapher | photo / photographe"],"Tape une syllabe, murmure les autres."],
+["pron","Le son « euh » (schwa) partout","La voyelle la plus fréquente en anglais est un petit « euh » neutre dans les syllabes non accentuées. Les natifs ne prononcent pas toutes les voyelles.",["about → « euh-BAOUT »","banana → « beu-NA-neu »","problem → « PRO-bleum »","to → « teu » dans « I want to go »"],"Syllabe faible = « euh »."],
+["pron","Nom ou verbe ? L'accent bouge","Pour beaucoup de mots de 2 syllabes : le nom est accentué au début, le verbe à la fin.",["a REcord / to reCORD | un enregistrement / enregistrer","a PREsent / to preSENT | un cadeau / présenter","an INcrease / to inCREASE | une hausse / augmenter","an OBject / to obJECT | un objet / s'opposer"],"NOM devant, VERBE derrière."],
+["pron","13 ou 30 ? Écoute l'accent","Pour les nombres, -teen est accentué à la fin, -ty au début. Crucial au travail (prix, dates, chiffres).",["thirTEEN / THIRty | 13 / 30","fifTEEN / FIFty | 15 / 50","eighTEEN / EIGHty | 18 / 80"],"Au doute, dis « one-three » ou « three-zero »."],
+["pron","Ship ou sheep ? i court / ii long","Le « i » court (ship, live, bit) est relâché, presque « é ». Le « ii » long (sheep, leave, beat) est tendu et long. Confondre peut changer tout le sens.",["live / leave | vivre / partir","bit / beat | un peu / battre","full / fool | plein / idiot"],"Long = sourire ; court = bouche détendue."],
+["pron","Les lettres qui ne se prononcent pas","Beaucoup de lettres sont muettes en anglais.",["know, knife (k muet)","write, wrong (w muet)","listen, castle (t muet)","island (s muet)","Wednesday → « WENZ-day »","could, would, should (l muet)","receipt, debt, doubt"],"K avant N, W avant R : muets."],
+["pron","Les 3 sons du S final","Le -s du pluriel et des verbes se prononce /s/ après un son sourd, /z/ après un son sonore, et /ɪz/ après s, z, ch, sh, ge.",["cats → « cats »","dogs → « dogz »","boxes, watches → « box-iz »"],"Ne laisse jamais le S muet comme en français : il s'entend !"],
+["pron","Prononce les consonnes finales","En français on avale souvent la fin des mots. En anglais, la dernière consonne porte du sens : work / worked, cost / costs.",["I worked yesterday. | (on doit entendre le t)","It costs ten dollars. | (on doit entendre le s)"],"La fin du mot = le temps et le pluriel."],
+["pron","L'alphabet pour épeler (emails !)","Les lettres qui piègent les francophones : A = « ei », E = « i », I = « aï », G = « dji », J = « djei », R = « ar », Y = « waï », W = « double-you ».",["A, E, I | « ei, i, aï »","G, J | « dji, djei »","@ = at, . = dot, - = dash, _ = underscore"],"E se dit « i », I se dit « aï » : l'inverse du français !"],
+["pron","Les mots liés à l'oral","Les natifs collent les mots : une consonne finale s'accroche à la voyelle suivante.",["an apple → « a-napple »","turn it off → « tur-ni-toff »","pick it up → « pi-ki-tup »","going to → « gonna » (oral)","want to → « wanna » (oral)"],"Écoute la chaîne, pas les mots isolés."],
+// ---------- Orthographe ----------
+["ortho","Pluriel en -Y : -IES ou -YS ?","Consonne + y → -ies. Voyelle + y → simplement -s.",["company → companies | entreprises","city → cities | villes","study → studies | études","day → days | jours","key → keys | clés","holiday → holidays | vacances"],"Consonne avant le Y ? → IES."],
+["ortho","Pluriel en -ES","Après s, ss, sh, ch, x, z, on ajoute -es (une syllabe en plus à l'oral).",["box → boxes","bus → buses","watch → watches","dish → dishes","process → processes"],"Si ça siffle (s, ch, sh, x), ajoute ES."],
+["ortho","Pluriel en -F / -FE → -VES","Beaucoup de mots en -f / -fe font -ves au pluriel. Exceptions courantes : roofs, chiefs, beliefs, proofs.",["knife → knives","life → lives","half → halves","shelf → shelves","wife → wives"],"F devient VES, sauf roofs et chiefs."],
+["ortho","Les pluriels irréguliers à connaître","Une poignée de mots très fréquents ont un pluriel irrégulier.",["man → men, woman → women","child → children","person → people","foot → feet, tooth → teeth","mouse → mice","criterion → criteria, analysis → analyses"],"Apprends-les par cœur : ils sont partout."],
+["ortho","Verbes en -Y : -IED, -IES… mais -YING","Consonne + y : le y devient i devant -ed, -es, -er, -est. Mais devant -ing, on garde le y.",["study → studied → studies → studying","try → tried → trying","easy → easier → easiest","play → played (voyelle + y : on garde)"],"Devant ING, le Y reste toujours."],
+["ortho","Quand doubler la consonne ?","Mot court qui finit par voyelle + consonne : on double avant -ing, -ed, -er. Pour les mots longs, seulement si la dernière syllabe est accentuée.",["stop → stopped, stopping","plan → planned, planning","big → bigger","begin → beginning (accent à la fin)","visit → visited (accent au début : pas de double)"],"CVC court → double. Jamais avec w, x, y."],
+["ortho","Le E muet tombe avant -ING","Un mot qui finit par un e muet perd son e devant une terminaison qui commence par une voyelle (-ing, -ed, -able), mais le garde devant une consonne (-ful, -ment).",["make → making","write → writing","use → using, useful","manage → managing, management"],"E muet + ING → le E saute."],
+["ortho","-IE devient -YING","Les verbes en -ie font -ying.",["lie → lying","die → dying","tie → tying"],"Pas de « lieing »."],
+["ortho","Adverbes : simple → simply, easy → easily","-le → -ly, -y → -ily, -ic → -ically.",["simple → simply","possible → possibly","easy → easily","happy → happily","basic → basically"],"Basic → basicALLY."],
+["ortho","US ou UK ? Choisis et sois cohérent","Quelques différences d'orthographe : -or/-our, -ize/-ise, -er/-re, -l/-ll. Les deux sont corrects, l'important est de ne pas mélanger.",["color / colour","organize / organise","center / centre","traveled / travelled","program / programme"],"En entreprise internationale, l'américain est souvent la norme."],
+// ---------- Au travail ----------
+["work","Please find attached…","Pour joindre un fichier : « Please find attached » ou « I've attached ». Jamais « You will find in attachment ».",["Please find attached the report. | Veuillez trouver ci-joint le rapport.","I've attached the slides. | J'ai joint les slides."],"Attached = ci-joint."],
+["work","Adoucir une demande","L'anglais pro est très indirect. « I want » paraît brutal : préfère could, would, I'd like.",["Could you send me the file? | Tu pourrais m'envoyer le fichier ?","Would it be possible to…? | Serait-il possible de… ?","I'd like to suggest… | J'aimerais suggérer…","Just a quick question: … | Petite question : …"],"I want → I'd like. Can you → Could you."],
+["work","Ne pas comprendre en réunion","Des phrases toutes prêtes pour gagner du temps sans paniquer.",["Sorry, could you repeat that? | Pardon, tu peux répéter ?","Could you speak a bit more slowly? | Tu peux parler un peu plus lentement ?","Just to make sure I understand: … | Pour être sûr de bien comprendre : …","What do you mean by…? | Qu'est-ce que tu entends par… ?"],"Reformuler = paraître pro, pas perdu."],
+["work","Gagner du temps poliment","Quand tu n'as pas la réponse, ne bloque pas.",["Let me check and get back to you. | Je vérifie et je reviens vers toi.","Good question, let me think. | Bonne question, laisse-moi réfléchir.","I'll look into it. | Je vais regarder ça."],"Get back to you = la phrase magique."],
+["work","Ouvrir et fermer un email","Formules sûres, du plus formel au plus détendu.",["Dear Mr Smith, … Best regards, | Monsieur, … Cordialement,","Hi Sarah, … Best, / Thanks, | Bonjour Sarah, … Bien à toi,","I hope you're well. | J'espère que vous allez bien.","Looking forward to hearing from you. | Dans l'attente de votre retour."],"En interne : Hi + prénom, et Best / Thanks."],
+["work","Chiffres : la virgule et le point s'inversent","En anglais, le point sépare les décimales et la virgule les milliers. Et a billion = un milliard.",["1,500 = mille cinq cents","3.5% = 3,5 %","a billion = un milliard","a million = un million"],"3,5 se dit « three point five »."],
+["work","Les dates : US vs UK","US : mois/jour (12/06 = 6 décembre). UK : jour/mois. Au doute, écris le mois en lettres.",["December 6, 2026 (US) | 6 décembre 2026","6 December 2026 (UK) | 6 décembre 2026","on the 6th | le 6"],"Écris « Dec 6 » : zéro ambiguïté."],
+["work","Exprimer son désaccord poliment","Dire non sans froisser, comme un natif.",["I see your point, but… | Je comprends ton point de vue, mais…","I'm not sure I agree. | Je ne suis pas sûr d'être d'accord.","Have we considered…? | Avons-nous envisagé… ?","That's a fair point, however… | C'est juste, cependant…"],"Commence par valider, puis nuance."],
+// ---------- Méthode ----------
+["meth","Apprends des blocs, pas des mots","Le cerveau retient mieux des expressions entières (« make a decision ») que des mots isolés. Tu parles plus vite car tu n'assembles plus mot par mot.",["make a decision | prendre une décision","on the other hand | d'un autre côté","as far as I know | à ma connaissance"],"Note toujours le mot AVEC son voisin."],
+["meth","Les mots fréquents d'abord","Un petit nombre de mots très courants couvre la grande majorité de ce qu'on entend au quotidien. Maîtrise-les avant les mots rares.",["get, make, take, go, have, put | les verbes à tout faire","thing, way, time, people | les noms passe-partout"],"Mieux vaut 1 000 mots maîtrisés que 5 000 vaguement connus."],
+["meth","Parle seul, à voix haute","La fluidité est un réflexe de la bouche. Décris ce que tu fais en anglais, même seul, même mal : c'est ce qui crée l'automatisme.",["Now I'm making coffee. | Là, je fais du café.","I need to call the client. | Je dois appeler le client."],"5 minutes de monologue par jour = énorme progrès."],
+["meth","Passe ton téléphone en anglais","Tu vois des dizaines de mots utiles chaque jour sans effort : settings, update, download, share…",["Settings → General → Language | Réglages → Général → Langue"],"Immersion gratuite, 24 h sur 24."],
+["meth","Sous-titres en anglais, pas en français","Avec les sous-titres français, ton cerveau lit au lieu d'écouter. Avec des sous-titres anglais, tu relies le son et l'écrit.",["Netflix → Audio & Subtitles → English"],"Puis note 3 expressions par épisode."],
+["meth","Enregistre-toi et réécoute","Tu ne t'entends pas comme les autres t'entendent. Un enregistrement d'une minute révèle tes erreurs de son et de rythme.",["Le Défi 60 s et le Shadowing de l'appli le font pour toi."],"Écoute-toi une fois par semaine : tu verras le progrès."],
+["meth","Un peu chaque jour > beaucoup une fois","La répétition espacée montre qu'on retient mieux en revoyant juste avant d'oublier. 15 minutes par jour battent 2 heures le dimanche.",["La Révision de l'appli calcule pour toi le bon moment."],"Protège ta série, même avec la version express."],
+["meth","Pense en anglais, pas en traduction","Ne traduis pas mot à mot : reprends une phrase déjà entendue et change un seul mot. C'est comme ça que parlent les natifs.",["I'd like to + verbe | J'aimerais…","Could you + verbe? | Pourrais-tu… ?"],"Des moules de phrases, pas des traductions."],
+];
+
 /* ================= helpers ================= */
 const $ = s => document.querySelector(s);
 function h(tag, props, ...kids){
@@ -495,6 +745,8 @@ const ICON = {
   play:'<path d="M7 4l13 8-13 8z"/>',
   game:'<rect x="2" y="7" width="20" height="12" rx="6"/><path d="M7 11v4M5 13h4"/>',
   mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
+  bulb:'<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/>',
+  chev:'<path d="M6 9l6 6 6-6"/>',
   link:'<path d="M9 15l6-6M10 6l1-1a5 5 0 0 1 7 7l-1 1M14 18l-1 1a5 5 0 0 1-7-7l1-1"/>',
 };
 function icon(name){ const s = document.createElementNS("http://www.w3.org/2000/svg","svg"); s.setAttribute("viewBox","0 0 24 24"); s.innerHTML = ICON[name]; return s; }
@@ -968,7 +1220,7 @@ function render(){
   const v = $("#view"); v.replaceChildren(); v.classList.remove("enter");
   const key = current + "|" + (current==="talk" ? talkMode : current==="me" ? meTab : current==="play" ? (game ? game.type : "") : "");
   if (key !== lastViewKey){ void v.offsetWidth; v.classList.add("enter"); lastViewKey = key; }
-  ({home:viewHome, prof:viewProf, practice:viewPractice, voice:viewVoice, words:viewWords, review:viewReview, shadow:viewShadow, talk:viewTalk, challenge:viewChallenge, play:viewPlay, me:viewMe}[current] || viewHome)(v);
+  ({home:viewHome, prof:viewProf, practice:viewPractice, voice:viewVoice, tips:viewTips, words:viewWords, review:viewReview, shadow:viewShadow, talk:viewTalk, challenge:viewChallenge, play:viewPlay, me:viewMe}[current] || viewHome)(v);
   if (session && session.plan.includes(current)){ const sb = sessionBar(); if (sb) v.append(sb); }
 }
 
@@ -1004,6 +1256,7 @@ function viewHome(v){
     h("p",{class:"small muted"}, "Une journée compte dès 2 étapes faites. Même la version express garde ta série.")));
   // prof note of the day
   v.append(profNoteCard());
+  v.append(tipOfDayCard());
   // habit: daily reminder
   if (!settings.reminderSet) v.append(reminderCard(true));
   // steps (secondary)
@@ -1066,12 +1319,74 @@ function heatmap(p){
   return g;
 }
 
+/* ================= ASTUCES view ================= */
+const tipId = t => t[0] + ":" + t[1];
+let tipCat = "all", tipQ = "", tipOpen = null;
+function tipsKnown(){ const p = P(); p.tipsKnown = p.tipsKnown || {}; return p.tipsKnown; }
+function tipOfDay(){
+  const k = tipsKnown(), todo = TIPS_DB.filter(t=>!k[tipId(t)]);
+  const list = todo.length ? todo : TIPS_DB;
+  return list[dayIndex() % list.length];
+}
+function splitEx(e){ const i = e.indexOf(" | "); return i < 0 ? [e, ""] : [e.slice(0,i), e.slice(i+3)]; }
+function speakable(en){ return en.replace(/\(.*?\)/g,"").replace(/«.*?»/g,"").split(/→|\//)[0].trim(); }
+function tipCard(t, open){
+  const k = tipsKnown(), id = tipId(t), cat = TIP_CATS.find(c=>c[0]===t[0]);
+  const known = !!k[id];
+  const d = h("details",{class:"card glass tipcard"+(known?" known":""), open: open || undefined});
+  d.addEventListener("toggle", ()=>{ if (d.open) tipOpen = id; });
+  const body = h("div",{class:"body"},
+    h("p",null, t[2]),
+    h("div",{class:"exs"}, ...t[3].map(e=>{ const [en, fr] = splitEx(e); const say = speakable(en);
+      return h("div",{class:"ex1"}, h("div",{style:"min-width:0"}, h("b",null, en), fr ? h("span",null, fr) : null), /[a-z]/i.test(say) && !/→ «|Netflix|Settings|appli/.test(en) ? speakBtn(say) : h("span")); })),
+    t[4] ? h("p",{class:"memo"}, t[4]) : null,
+    h("div",{class:"row"},
+      h("button",{class:"btn sm "+(known?"green":"glassy"), onclick:()=>{ if (known) delete k[id]; else { k[id] = dayKey(); addXP(2); sfx("good"); logAct("astuce", t[1]); } save(); render(); }}, known ? "Je connais ✓" : "Je connais"),
+      aiReady() ? h("button",{class:"btn sm alt", onclick:()=>askProf("Teste-moi sur cette astuce : « "+t[1]+" ». Règle : "+t[2]+" Pose-moi 3 petites questions, une par une, en attendant ma réponse à chaque fois.", "Teste-moi")}, "Teste-moi") : null,
+      aiReady() ? h("button",{class:"btn sm alt", onclick:()=>askProf("Approfondis cette astuce pour moi : « "+t[1]+" ». "+t[2]+" Donne-moi plus d'exemples au travail, les exceptions importantes et les erreurs que font les francophones.", "Approfondir")}, icon("prof"), "Approfondir") : null));
+  d.append(h("summary",null, h("div",{style:"min-width:0;display:flex;flex-direction:column;gap:3px"}, h("span",{class:"eyebrow"}, cat ? cat[1] : ""), h("b",null, (known?"✓ ":"")+t[1])), icon("chev")), body);
+  return d;
+}
+function viewTips(v){
+  const k = tipsKnown(), nKnown = TIPS_DB.filter(t=>k[tipId(t)]).length;
+  v.append(h("section",{class:"hello"}, h("span",{class:"eyebrow"},"Spécial francophones"), h("h1",null,"Astuces"),
+    h("p",{class:"muted"}, TIPS_DB.length+" astuces pour apprendre plus vite en t'appuyant sur le français. Touche une astuce pour l'ouvrir, écoute les exemples, et demande au prof d'approfondir.")));
+  v.append(h("div",{class:"card glass", style:"gap:8px"}, h("div",{class:"row between"}, h("b",null,"Ta progression"), h("span",{class:"small muted", style:"font-weight:700"}, nKnown+" / "+TIPS_DB.length+" connues")),
+    h("div",{class:"xpbar"}, h("span",{style:"width:"+Math.round(nKnown/TIPS_DB.length*100)+"%"}))));
+  const q = h("input",{type:"text", id:"tipSearch", placeholder:"Chercher (ex. since, -ed, actually, up)…", value:tipQ});
+  const chips = h("div",{class:"scen", role:"group"});
+  [["all","Toutes"],["todo","À découvrir"]].concat(TIP_CATS.map(c=>[c[0], c[1]])).forEach(([id,lab])=>chips.append(h("button",{"aria-pressed":String(tipCat===id), onclick:()=>{ tipCat = id; render(); }}, lab)));
+  const list = h("div",{class:"steps"});
+  const fill = ()=>{
+    tipQ = q.value; const qq = norm(tipQ);
+    const items = TIPS_DB.filter(t=> (qq || tipCat==="all" || (tipCat==="todo" ? !k[tipId(t)] : t[0]===tipCat)) && (!qq || norm(t[1]+" "+t[2]+" "+t[3].join(" ")+" "+(t[4]||"")).includes(qq)));
+    const cat = TIP_CATS.find(c=>c[0]===tipCat);
+    list.replaceChildren(...(cat ? [h("p",{class:"small muted"}, cat[2])] : []), ...items.map(t=>tipCard(t, tipOpen === tipId(t))));
+    if (!items.length) list.append(h("p",{class:"muted"},"Aucune astuce trouvée."));
+  };
+  q.addEventListener("input", fill); fill();
+  v.append(q, chips, list);
+}
+function tipOfDayCard(){
+  const t = tipOfDay(), cat = TIP_CATS.find(c=>c[0]===t[0]), [en, fr] = splitEx(t[3][0]);
+  return h("div",{class:"card glass"},
+    h("div",{class:"row", style:"flex-wrap:nowrap"}, h("span",{class:"tile"}, icon("bulb")), h("div",{style:"min-width:0"}, h("b",null,"Astuce du jour"), h("p",{class:"small muted"}, cat ? cat[1] : ""))),
+    h("h3",null, t[1]), h("p",{class:"small"}, t[2]),
+    h("div",{class:"ex1"}, h("div",{style:"min-width:0"}, h("b",null, en), fr ? h("span",null, fr) : null), speakBtn(speakable(en))),
+    t[4] ? h("p",{class:"memo"}, t[4]) : null,
+    h("div",{class:"row"}, h("button",{class:"btn sm", onclick:()=>{ tipOpen = tipId(t); tipCat = t[0]; tipQ = ""; go("tips"); }}, "Voir plus d'exemples"),
+      h("button",{class:"btn sm glassy", onclick:()=>{ tipCat = "all"; tipQ = ""; go("tips"); }}, "Toutes les astuces")));
+}
+
 /* ================= PRACTICE hub ================= */
 function viewPractice(v){
   v.append(h("section",{class:"hello"}, h("span",{class:"eyebrow"},"Entraînement libre"), h("h1",null,"Pratique"),
     h("p",{class:"muted"},"Tout ce que contient l'appli, rangé par compétence. Pour la routine du jour, reste sur « Aujourd'hui ».")));
   const tile = (ic, t, d, fn)=>h("button",{class:"game glass", onclick:()=>{ buzz(); session = null; fn(); }}, h("span",{class:"tile"}, icon(ic)), h("b",null,t), h("span",null,d));
   const sec = (title, ...tiles)=>[h("span",{class:"eyebrow", style:"margin-top:6px"}, title), h("div",{class:"games"}, ...tiles)];
+  v.append(...sec("Comprendre",
+    tile("bulb","Astuces de francophone", TIPS_DB.length+" règles et raccourcis pour aller plus vite", ()=>{ tipCat="all"; go("tips"); }),
+    tile("prof","Demander au prof","Une question ? Il t'explique en français", ()=>go("prof"))));
   v.append(...sec("Parler",
     tile("mic","Appel vocal","Parle à voix haute avec le prof", ()=>{ voiceTopic = "prof"; go("voice"); }),
     tile("chat","Conversation écrite","Jeu de rôle au travail, corrigé", ()=>{ talkMode="chat"; go("talk"); }),
@@ -1106,6 +1421,7 @@ function learnerContext(){
     "Hardest chunks: "+(hard.join(", ")||"none"),
     "Recent mistakes (original → correction):\n"+(mist.join("\n")||"none yet"),
     "Recent activity:\n"+(log.join("\n")||"none yet"),
+    "French-speaker tips library in the app: "+TIPS_DB.length+" tips, "+Object.keys(p.tipsKnown||{}).length+" marked as known. Today's tip: "+tipOfDay()[1]+". You can point the student to the « Astuces » section (Pratique tab).",
   ].join("\n");
 }
 function profSystem(){
@@ -1141,6 +1457,7 @@ const PROF_QUICK = [
   ["Mes erreurs","Explique-moi mes erreurs récentes : le schéma qui se répète, la règle, puis un mini-exercice."],
   ["Mini-cours","Give me a 3-minute mini-lesson on the most useful point for me right now, then test me."],
   ["Teste-moi","Quiz me on my recent chunks: one question at a time, wait for my answer."],
+  ["Une astuce","Give me one powerful trick for French speakers learning English that I probably don't know yet (not in the app's tips), with examples, then test me."],
   ["Explique en français","Je n'ai pas bien compris ton dernier message. Réexplique-le en français, simplement, avec des exemples en anglais."],
 ];
 function viewProf(v){
