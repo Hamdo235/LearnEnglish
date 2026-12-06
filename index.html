@@ -501,7 +501,7 @@ function buzz(){ try{ navigator.vibrate && navigator.vibrate(12); }catch{} }
 /* ================= storage ================= */
 function lsGet(k){ try{ return JSON.parse(localStorage.getItem(k)); }catch{ return null; } }
 function lsSet(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch{} }
-let settings = Object.assign({lang:"en",level:"B1",goal:"work",minutes:20,rate:1,theme:"auto",motion:true,sound:true,aiProvider:"auto",groqModel:"llama-3.3-70b-versatile",deviceModel:"Qwen2.5-1.5B-Instruct-q4f16_1-MLC",deviceReady:false,updatedAt:0}, lsGet("fc:settings")||{});
+let settings = Object.assign({lang:"en",level:"B1",goal:"work",minutes:20,rate:1,theme:"auto",motion:true,sound:true,aiProvider:"auto",groqModel:"llama-3.3-70b-versatile",deviceModel:"Qwen2.5-0.5B-Instruct",deviceReady:false,updatedAt:0}, lsGet("fc:settings")||{});
 const progress = {};
 function blank(){ return {cards:[],streak:0,lastDay:null,days:{},mistakes:[],today:null,chat:null,xp:0,xpDays:{},badges:{},games:{},stats:{},updatedAt:0}; }
 function P(){ const l=settings.lang; if(!progress[l]) progress[l] = Object.assign(blank(), lsGet("fc:p:"+l)||{}); const p = progress[l]; p.xpDays=p.xpDays||{}; p.badges=p.badges||{}; p.games=p.games||{}; p.stats=p.stats||{}; p.xp=p.xp||0; return p; }
@@ -592,23 +592,45 @@ function confetti(){
 /* AI: Groq free cloud API (key stored only on this device) + optional on-device model (WebLLM / WebGPU) for offline use. */
 let sampleFn = null, aiState = "off", aiKind = null, ttsCap = null, dict = null;
 const GROQ = "https://api.groq.com/openai/v1";
+const GROQ_FALLBACK = ["llama-3.3-70b-versatile","openai/gpt-oss-120b","llama-3.1-8b-instant","openai/gpt-oss-20b"];
 const GROQ_MODELS = [["llama-3.3-70b-versatile","Llama 3.3 70B · meilleure qualité"],["openai/gpt-oss-120b","GPT-OSS 120B · très précis"],["llama-3.1-8b-instant","Llama 3.1 8B · ultra rapide"]];
-const DEVICE_MODELS = [["Qwen2.5-1.5B-Instruct-q4f16_1-MLC","Qwen 2.5 1.5B · ~1 Go · meilleur"],["Llama-3.2-1B-Instruct-q4f16_1-MLC","Llama 3.2 1B · ~0,9 Go · léger"]];
+const DEVICE_MODELS = [["Qwen2.5-0.5B-Instruct","Qwen 2.5 0.5B · ~0,4 Go · conseillé sur iPhone"],["Llama-3.2-1B-Instruct","Llama 3.2 1B · ~0,9 Go · iPhone récent"],["Qwen2.5-1.5B-Instruct","Qwen 2.5 1.5B · ~1 Go · iPhone Pro récent"]];
+/* older versions stored the full WebLLM id: keep only the base name, and pick the quantization at load time */
+if (/-MLC$/.test(String(settings.deviceModel||""))){ settings.deviceModel = DEVICE_MODELS[0][0]; settings.deviceReady = false; } /* the old default was too heavy for Safari on iPhone */
+if (!DEVICE_MODELS.some(m=>m[0]===settings.deviceModel)) settings.deviceModel = DEVICE_MODELS[0][0];
 const WEBLLM_URL = "https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.79/+esm";
 function groqKey(){ try{ return localStorage.getItem("fc:groqKey") || ""; }catch{ return ""; } }
 function setGroqKey(k){ try{ if (k) localStorage.setItem("fc:groqKey", k); else localStorage.removeItem("fc:groqKey"); }catch{} }
 function toMessages(input){ return typeof input === "string" ? [{role:"user", content:input}] : input.map(m=>({role:m.role, content:m.content})); }
-async function groqChat(input, json, signal){
+async function groqOnce(model, input, json, signal){
   let r;
   try{
     r = await fetch(GROQ + "/chat/completions", {method:"POST", signal, headers:{"Content-Type":"application/json", "Authorization":"Bearer "+groqKey()},
-      body: JSON.stringify({model: settings.groqModel || GROQ_MODELS[0][0], messages: toMessages(input), temperature: 0.6, max_completion_tokens: 1600, response_format: json ? {type:"json_object"} : undefined})});
+      body: JSON.stringify({model, messages: toMessages(input), temperature: 0.6, max_completion_tokens: 1600, response_format: json ? {type:"json_object"} : undefined})});
   }catch(e){ throw {code: e && e.name === "AbortError" ? "cancelled" : "offline"}; }
   if (r.status === 401 || r.status === 403) throw {code:"bad_key"};
   if (r.status === 429) throw {code:"rate_limited"};
-  if (!r.ok) throw {code: r.status === 400 && json ? "invalid_json" : "upstream_error"};
+  if (!r.ok){
+    let msg = ""; try{ const j = await r.json(); msg = (j.error && (j.error.message || j.error.code)) || ""; }catch{}
+    if (/model|decommission|not found|does not exist/i.test(msg) || r.status === 404) throw {code:"bad_model", message: msg};
+    if (r.status === 400 && json && /json/i.test(msg)) throw {code:"invalid_json", message: msg};
+    throw {code:"upstream_error", message: "Groq " + r.status + (msg ? " · " + msg : "")};
+  }
   const j = await r.json();
   return (j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || "";
+}
+async function groqChat(input, json, signal){
+  /* try the chosen model first, then the others if Groq has retired it */
+  const order = [settings.groqModel || GROQ_FALLBACK[0]].concat(GROQ_FALLBACK.filter(m=>m !== settings.groqModel));
+  let last;
+  for (const m of order){
+    try{
+      const out = await groqOnce(m, input, json, signal);
+      if (m !== settings.groqModel){ settings.groqModel = m; save("settings"); }
+      return out;
+    }catch(e){ last = e; if (e.code !== "bad_model") throw e; }
+  }
+  throw last;
 }
 async function groqTest(key){
   try{ const r = await fetch(GROQ + "/models", {headers:{"Authorization":"Bearer "+key}}); return r.ok ? "ok" : (r.status === 401 || r.status === 403) ? "bad" : "err"; }catch{ return "offline"; }
@@ -628,35 +650,67 @@ async function transcribe(blob){
   const j = await r.json(); return String(j.text || "").trim();
 }
 /* on-device model */
-let webllm = null, engine = null, engineLoading = null;
+let webllm = null, engine = null, engineLoading = null, deviceLoaded = false;
 function deviceSupported(){ return !!navigator.gpu; }
+function devErr(err){
+  if (err && err.code) return err;
+  const m = String(err && (err.message || err.name) || err || "");
+  if (/f16|shader-f16/i.test(m)) return {code:"device_failed", message:m};
+  if (/memory|out of|allocation|device (was )?lost|DeviceLost|OOM|buffer/i.test(m)) return {code:"device_memory", message:m};
+  if (/fetch|network|Failed to load|Load failed|NetworkError/i.test(m)) return {code:"offline", message:m};
+  return {code:"device_failed", message:m};
+}
+async function deviceModelId(){
+  /* f16 models need the shader-f16 WebGPU feature, often missing in Safari: fall back to f32 */
+  let f16 = false;
+  try{ const ad = await navigator.gpu.requestAdapter(); if (!ad) throw {code:"no_webgpu"}; f16 = ad.features && ad.features.has("shader-f16"); }
+  catch(e){ if (e && e.code) throw e; }
+  return (settings.deviceModel || DEVICE_MODELS[0][0]) + (f16 ? "-q4f16_1-MLC" : "-q4f32_1-MLC");
+}
 async function loadDevice(onProgress){
   if (engine) return engine;
   if (!deviceSupported()) throw {code:"no_webgpu"};
   if (!engineLoading) engineLoading = (async ()=>{
     webllm = webllm || await import(WEBLLM_URL);
-    const e = await webllm.CreateMLCEngine(settings.deviceModel || DEVICE_MODELS[0][0], {initProgressCallback: p => { if (onProgress) onProgress(p); deviceProgress = p; }});
-    engine = e; settings.deviceReady = true; save("settings"); return e;
-  })().catch(err=>{ engineLoading = null; throw (err && err.code) ? err : {code:"device_failed", message:String(err && err.message || err)}; });
-  return engineLoading;
+    const id = await deviceModelId();
+    /* a short context keeps memory low enough for Safari on iPhone */
+    const e = await webllm.CreateMLCEngine(id, {initProgressCallback: p => { deviceProgress = p; deviceListeners.forEach(f=>{ try{ f(p); }catch{} }); }}, {context_window_size: 2048});
+    engine = e; deviceLoaded = true; settings.deviceReady = true; save("settings"); return e;
+  })().catch(err=>{ engineLoading = null; engine = null; throw devErr(err); });
+  if (onProgress) deviceListeners.add(onProgress);
+  try{ return await engineLoading; } finally { if (onProgress) deviceListeners.delete(onProgress); }
 }
-let deviceProgress = null;
+let deviceProgress = null; const deviceListeners = new Set();
 async function deviceChat(input, json){
+  if (!engine) toast("Démarrage de l'IA de l'iPhone… (quelques secondes)");
   const e = await loadDevice();
-  const r = await e.chat.completions.create({messages: toMessages(input), temperature: 0.5, max_tokens: 900, response_format: json ? {type:"json_object"} : undefined});
-  return (r.choices && r.choices[0] && r.choices[0].message && r.choices[0].message.content) || "";
+  let msgs = toMessages(input);
+  if (json) msgs = [{role:"system", content:"You always answer with one valid JSON object only, no other text, no markdown."}].concat(msgs);
+  try{
+    const r = await e.chat.completions.create({messages: msgs, temperature: 0.4, max_tokens: 700});
+    return (r.choices && r.choices[0] && r.choices[0].message && r.choices[0].message.content) || "";
+  }catch(err){
+    const d = devErr(err);
+    if (d.code === "device_memory"){ try{ engine && engine.unload(); }catch{} engine = null; engineLoading = null; }
+    throw d;
+  }
 }
 async function aiChat(input, json, signal){
   const useGroq = groqKey() && settings.aiProvider !== "device";
   if (useGroq){
     try{ aiKind = "groq"; return await groqChat(input, json, signal); }
-    catch(e){ if (e.code === "offline" && settings.deviceReady){ toast("Pas de réseau : l'IA de l'iPhone prend le relais"); aiKind = "device"; return await deviceChat(input, json); } throw e; }
+    catch(e){ if (settings.deviceReady && e.code !== "cancelled" && e.code !== "bad_key"){ toast(e.code === "offline" ? "Pas de réseau : l'IA de l'iPhone prend le relais" : "Groq indisponible : l'IA de l'iPhone prend le relais"); aiKind = "device"; return await deviceChat(input, json); } throw e; }
   }
   if (settings.deviceReady || settings.aiProvider === "device"){ aiKind = "device"; return await deviceChat(input, json); }
   throw {code:"no_ai"};
 }
 const aiApi = async (input, opts={}) => ({text: await aiChat(input, false, opts.signal)});
-aiApi.json = async (input, opts={}) => { const t = await aiChat(input, true, opts.signal); try{ return parseLoose(t); }catch{ throw {code:"invalid_json"}; } };
+aiApi.json = async (input, opts={}) => {
+  let t = await aiChat(input, true, opts.signal);
+  try{ return parseLoose(t); }catch{}
+  if (aiKind === "device"){ t = await aiChat(input, true, opts.signal); try{ return parseLoose(t); }catch{} }
+  throw {code:"invalid_json", raw: t};
+};
 function refreshAI(){
   if (groqKey() || settings.deviceReady){ sampleFn = aiApi; aiState = "ok"; aiKind = groqKey() && settings.aiProvider !== "device" ? "groq" : "device"; }
   else { sampleFn = null; aiState = "off"; aiKind = null; }
@@ -680,11 +734,15 @@ function aiMsg(e){
   if (c === "rate_limited") return "Quota gratuit Groq atteint pour le moment. Réessaie dans une minute.";
   if (c === "no_ai") return "Active d'abord ton coach IA gratuit (Profil → Réglages).";
   if (c === "no_webgpu") return "Ce navigateur ne peut pas faire tourner l'IA dans l'appareil.";
-  if (c === "device_failed") return "L'IA de l'iPhone n'a pas pu démarrer. Ferme d'autres applis et réessaie, ou choisis le modèle léger.";
+  if (c === "device_memory") return "L'iPhone manque de mémoire pour ce modèle. Ferme d'autres applis, ou choisis « Qwen 2.5 0.5B » dans Profil → Réglages.";
+  if (c === "device_failed") return "L'IA de l'iPhone n'a pas pu démarrer" + (e.message ? " (" + String(e.message).slice(0,120) + ")" : "") + ". Choisis le modèle « Qwen 2.5 0.5B » et retélécharge-le.";
+  if (c === "bad_model") return "Ce modèle Groq n'est plus disponible. Choisis-en un autre dans Profil → Réglages.";
+  if (c === "upstream_error") return "Le service IA a répondu une erreur" + (e.message ? " (" + String(e.message).slice(0,120) + ")" : "") + ". Réessaie.";
   if (c === "invalid_json") return "Le modèle a mal formaté sa réponse. Appuie à nouveau pour réessayer.";
   if (c === "mic_denied") return "Micro refusé. Autorise-le dans Réglages iPhone → Safari → Micro.";
   if (c === "cancelled") return "";
-  return "Connexion interrompue. Réessaie.";
+  const detail = e && (e.message || (typeof e === "string" ? e : ""));
+  return "Connexion interrompue. Réessaie." + (detail ? " (" + String(detail).slice(0,120) + ")" : "");
 }
 function aiUnavailable(){
   return h("div",{class:"note"}, h("b",null,"Coach IA pas encore activé. "), "Il est gratuit et marche directement sur ton iPhone : il suffit d'une clé Groq (2 minutes). ",
@@ -1074,7 +1132,7 @@ function diffView(target, typed){
 }
 
 /* ================= TALK (conversation + tools) ================= */
-let talkMode = "chat", chatCtl = null;
+let talkMode = "chat", chatCtl = null, chatBusy = false;
 function viewTalk(v){
   v.append(h("section",{class:"hello"}, h("span",{class:"eyebrow"},"Étape 4 · expression"), h("h1",null,"Parler")));
   const seg = h("div",{class:"seg glass", role:"group"});
@@ -1096,7 +1154,10 @@ function viewChat(v){
   const box = h("div",{class:"chat", id:"chat"});
   ch.view.forEach((m,i)=>{ const el = msgEl(m); if (i >= (ch.seen||0)) el.classList.add("pop"); box.append(el); });
   ch.seen = ch.view.length;
-  if (ch.pending) box.append(h("div",{class:"msg bot glass pop"}, thinking()));
+  if (ch.pending && !chatBusy) ch.pending = false; /* the app was closed while waiting */
+  if (ch.pending) box.append(h("div",{class:"msg bot glass pop"}, thinking(aiKind === "device" && !engine ? "Démarrage de l'IA de l'iPhone…" : "")));
+  else if (!ch.view.length || ch.view[ch.view.length-1].role === "me")
+    box.append(h("button",{class:"btn sm", onclick:retryChat}, "Réessayer"));
   v.append(box);
   const ta = h("textarea",{id:"chatInput", placeholder:"Réponds en "+L.fr.toLowerCase()+"…", rows:"1"});
   const send = h("button",{class:"send", "aria-label":"Envoyer", onclick:()=>sendChat(ta)}, icon("send"));
@@ -1128,9 +1189,11 @@ async function askChat(turns){
   const ch = P().chat;
   if (!sampleFn){ ch.pending=false; toast(aiMsg({code:"no_ai"})); render(); return; }
   try{ chatCtl && chatCtl.abort(); }catch{}
-  chatCtl = new AbortController();
+  chatCtl = new AbortController(); chatBusy = true;
   try{
-    const r = await sampleFn.json(turns, {modelTier:"quick", cache:false, signal:chatCtl.signal});
+    let r;
+    try{ r = await sampleFn.json(turns, {modelTier:"quick", cache:false, signal:chatCtl.signal}); }
+    catch(e){ if (e && e.code === "invalid_json" && e.raw && aiKind === "device") r = {reply: String(e.raw).replace(/[{}"]/g,"").slice(0,300)}; else throw e; }
     ch.pending = false;
     if (r && r.correction && r.correction.better){ ch.view.push({role:"fix", orig:String(r.correction.original||""), better:String(r.correction.better), why:String(r.correction.why_fr||"")}); addMistake(r.correction.original, r.correction.better, r.correction.why_fr); }
     else if (turns.length > 1) sfx("good");
@@ -1141,6 +1204,15 @@ async function askChat(turns){
     save(); if (current==="talk") render();
     if (reply.length < 260) speak(reply);
   }catch(e){ ch.pending=false; const m = aiMsg(e); if(m) toast(m); if(current==="talk") render(); }
+  finally{ chatBusy = false; }
+}
+function retryChat(){
+  const ch = P().chat;
+  if (!ch.view.length){ startChat(ch.scenario); return; }
+  const turns = ch.turns.length ? ch.turns.slice() : [{role:"user", content: chatRules()}];
+  turns[0] = {role:"user", content: chatRules()+"\n\nStart the role-play now with your first line."};
+  turns.push({role:"user", content: ch.view[ch.view.length-1].text});
+  ch.pending = true; render(); askChat(turns);
 }
 async function sendChat(ta){
   const text = ta.value.trim(); if (!text) return;
@@ -1488,14 +1560,17 @@ function aiSettingsCard(v){
     dl.disabled = true; prog.hidden = false; plabel.hidden = false; plabel.textContent = "Préparation…";
     try{
       await loadDevice(p=>{ const f = Math.round((p.progress||0)*100); prog.firstChild.style.width = f+"%"; plabel.textContent = f+" % · "+String(p.text||"").slice(0,80); });
+      plabel.textContent = "Test de l'IA…";
+      const hello = await deviceChat("Say hello in one short English sentence.", false);
       refreshAI(); sfx("level"); toast("IA de l'iPhone prête, même sans réseau"); render();
+      setTimeout(()=>{ const l = document.getElementById("devTest"); if (l){ l.hidden = false; l.textContent = "Test réussi : « " + String(hello).trim().slice(0,100) + " »"; } }, 50);
     }catch(e){ toast(aiMsg(e)); dl.disabled = false; plabel.textContent = aiMsg(e); }
   }}, settings.deviceReady ? "IA de l'iPhone téléchargée ✓ (tester)" : "Télécharger l'IA de l'iPhone");
   const prov = h("div",{class:"seg", style:"background:var(--sunk)", role:"group"});
   [["auto","Auto"],["groq","Groq"],["device","iPhone"]].forEach(([val,lab])=>prov.append(h("button",{"aria-pressed":String(settings.aiProvider===val), onclick:()=>{ settings.aiProvider=val; save("settings"); refreshAI(); render(); }}, lab)));
   v.append(h("div",{class:"card glass"}, h("h3",null,"IA hors ligne (dans l'iPhone)"),
     h("p",{class:"small muted"}, deviceSupported() ? "Un petit modèle tourne directement dans ton iPhone, sans réseau. Téléchargement unique, en Wi-Fi de préférence. Il est moins précis que Groq : en mode Auto, il ne sert que quand tu n'as pas de réseau." : "Ce navigateur ne permet pas l'IA dans l'appareil (WebGPU absent). Sur iPhone, ouvre l'appli dans Safari à jour."),
-    h("label",{class:"f"}, "Modèle hors ligne", dm), dl, prog, plabel,
+    h("label",{class:"f"}, "Modèle hors ligne", dm), dl, prog, plabel, h("p",{class:"small", id:"devTest", hidden:true}),
     h("div",{class:"f"}, "Quelle IA utiliser ?", prov)));
 }
 
