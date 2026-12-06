@@ -1139,6 +1139,9 @@ function viewTalk(v){
   [["chat","Conversation"],["say","Comment dire ?"],["mail","Email pro"]].forEach(([id,lab])=>seg.append(h("button",{"aria-pressed":String(talkMode===id), onclick:()=>{ talkMode=id; render(); }}, lab)));
   v.append(seg);
   if (!aiReady()){ v.append(aiUnavailable()); return; }
+  const onGroq = groqKey() && settings.aiProvider !== "device";
+  v.append(h("p",{class:"small muted", style:"margin:0"}, onGroq ? "IA : Groq (en ligne) · l'IA de l'iPhone prend le relais sans réseau" : "IA : iPhone (hors ligne), moins précise. ",
+    onGroq ? null : h("button",{class:"btn ghost sm", onclick:()=>{ meTab="settings"; go("me"); }}, groqKey() ? "Repasser sur Groq" : "Ajouter une clé Groq gratuite")));
   ({chat:viewChat, say:viewSay, mail:viewMail})[talkMode](v);
 }
 function viewChat(v){
