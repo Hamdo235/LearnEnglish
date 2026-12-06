@@ -1,4 +1,4 @@
-# Fluent Coach
+# HamdoLearn
 
 Un coach de langue quotidien pensé pour l'iPhone : 20 minutes par jour pour devenir fluide en anglais au travail (et dans 7 autres langues). **100 % gratuit et autonome** : l'appli tourne sur le téléphone, sans PC, sans abonnement.
 

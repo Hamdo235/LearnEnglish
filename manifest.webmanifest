@@ -1,6 +1,6 @@
 {
-  "name": "Fluent Coach",
-  "short_name": "Fluent Coach",
+  "name": "HamdoLearn",
+  "short_name": "HamdoLearn",
   "description": "Coach de langue quotidien : mots pro, révision espacée, shadowing, jeux et défis oraux.",
   "start_url": "./",
   "scope": "./",

@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Fluent Coach</title>
+<title>HamdoLearn</title>
 <meta name="description" content="Coach de langue quotidien : mots pro, rÃ©vision espacÃ©e, shadowing, jeux et dÃ©fis oraux, avec une IA gratuite en local.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Fluent Coach">
+<meta name="apple-mobile-web-app-title" content="HamdoLearn">
 <meta name="theme-color" content="#0B0D12">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icon-512.png">
@@ -66,7 +66,7 @@ main{position:relative;z-index:1}
 .top .wrap{display:flex;align-items:center;gap:8px;padding-block:8px}
 .top .bar{display:flex;align-items:center;gap:8px;width:100%;padding:6px 0;border:0;background:none;border-radius:0}
 .brand{font-weight:700;font-size:1.02rem;flex:1;display:flex;align-items:center;gap:10px;min-width:0;white-space:nowrap}
-.logo{width:28px;height:28px;border-radius:8px;background:var(--accent);display:grid;place-items:center;color:#fff;font-size:.72rem;font-weight:800;flex:none}
+.logo{width:30px;height:30px;border-radius:8px;flex:none;display:block;box-shadow:0 0 0 1px var(--line)}
 .back{border:0;background:var(--surface-2);border-radius:999px;padding:6px 12px 6px 9px;font-weight:600;font-size:.88rem}
 .chip{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:5px 10px;font:600 .76rem/1.2 var(--f-body);white-space:nowrap;background:var(--surface-2);color:var(--muted);font-variant-numeric:tabular-nums}
 .chip.fire{background:var(--warn-soft);color:var(--warn)}
@@ -303,7 +303,7 @@ label.f,.f{display:flex;flex-direction:column;gap:7px;font-weight:600;font-size:
 
 <header class="top"><div class="wrap"><div class="bar">
   <button class="back" id="back" hidden>‹ Retour</button>
-  <div class="brand"><span class="logo">FC</span><span>Fluent Coach</span></div>
+  <div class="brand"><img class="logo" src="apple-touch-icon.png" alt=""><span>Hamdo<b style="color:var(--accent-text)">Learn</b></span></div>
   <span class="chip" id="lvlChip">Niv. 1</span>
   <span class="chip fire" id="streakChip">🔥 0</span>
 </div></div></header>
@@ -1035,12 +1035,12 @@ function downloadReminder(hhmm){
   const local = d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+"T"+pad(H)+pad(M)+"00";
   const stamp = new Date().toISOString().replace(/[-:]/g,"").replace(/\.\d+/,"");
   const url = location.href.split("#")[0];
-  const ics = ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Fluent Coach//FR","CALSCALE:GREGORIAN","BEGIN:VEVENT",
-    "UID:fluent-coach-daily-"+Date.now()+"@fluentcoach","DTSTAMP:"+stamp,"DTSTART:"+local,"DURATION:PT"+(settings.minutes||20)+"M","RRULE:FREQ=DAILY",
-    "SUMMARY:🇬🇧 Fluent Coach · ma séance d'anglais","DESCRIPTION:"+(settings.minutes||20)+" minutes. Ouvre Fluent Coach et appuie sur « Commencer ma séance ».","URL:"+url,
+  const ics = ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//HamdoLearn//FR","CALSCALE:GREGORIAN","BEGIN:VEVENT",
+    "UID:hamdolearn-daily-"+Date.now()+"@hamdolearn","DTSTAMP:"+stamp,"DTSTART:"+local,"DURATION:PT"+(settings.minutes||20)+"M","RRULE:FREQ=DAILY",
+    "SUMMARY:🇬🇧 HamdoLearn · ma séance d'anglais","DESCRIPTION:"+(settings.minutes||20)+" minutes. Ouvre HamdoLearn et appuie sur « Commencer ma séance ».","URL:"+url,
     "BEGIN:VALARM","ACTION:DISPLAY","TRIGGER:PT0M","DESCRIPTION:C'est l'heure de ton anglais !","END:VALARM","END:VEVENT","END:VCALENDAR"].join("\r\n");
   const blob = new Blob([ics], {type:"text/calendar"});
-  const a = h("a",{href:URL.createObjectURL(blob), download:"rappel-fluent-coach.ics"}); document.body.append(a); a.click(); setTimeout(()=>a.remove(), 1000);
+  const a = h("a",{href:URL.createObjectURL(blob), download:"rappel-hamdolearn.ics"}); document.body.append(a); a.click(); setTimeout(()=>a.remove(), 1000);
 }
 function heatmap(p){
   const g = h("div",{class:"heat"}); const today = dayStart(); const dow = (new Date().getDay()+6)%7; const start = today - (15*7+dow)*86400000;
